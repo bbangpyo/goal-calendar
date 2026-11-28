@@ -725,7 +725,7 @@ ul.list .empty { background: none; }
   // schedules: one-off events live on their day; repeating ones (monthly / yearly) are rules in settings
   const lastDay = (ds) => { const d = parse(ds); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
   function sApplies(g, ds) {
-    if (ds < g.from || (g.deleted && ds >= g.deleted)) return false;
+    if (ds < g.from || g.deleted) return false; // a deleted repeating to-do disappears from every date
     const d = parse(ds), dd = Math.min(g.day, lastDay(ds)); // the 31st falls on the last day of shorter months
     if (d.getDate() !== dd) return false;
     return g.rep === "m" || (g.rep === "y" && d.getMonth() + 1 === g.month);
@@ -810,7 +810,7 @@ ul.list .empty { background: none; }
   }
   function deleteSched(g) {
     const t = today();
-    if (g.from >= t) S.settings.schedules = S.settings.schedules.filter((x) => x.id !== g.id); else g.deleted = t;
+    S.settings.schedules = S.settings.schedules.filter((x) => x.id !== g.id);
     save();
   }
   function commitEdit() {
