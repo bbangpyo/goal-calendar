@@ -93,6 +93,35 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
 /* 캘린더 탭은 체크만: 추가·삭제·이름 고치기·가져오기는 추가·편집 탭에서 */
 #main[data-tab="view"] .add, #main[data-tab="view"] .carry, #main[data-tab="view"] .item .x { display: none; }
 #main[data-tab="edit"] #upCard { display: none; }
+/* 추가·편집 탭의 작은 달력 */
+.mini-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.mini-head b { flex: 1; text-align: center; font-size: 1.05rem; }
+.mini-head .arrow { border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; color: var(--ink); }
+.mini-dow, .mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.mini-dow span { font-size: .72rem; color: var(--muted); padding-bottom: 2px; }
+.mini-dow span:first-child { color: var(--today); }
+.mini-grid button { border: 0; background: none; height: 40px; border-radius: 10px; font-size: .9rem; display: grid; place-items: center; align-content: center; gap: 1px; position: relative; }
+.mini-grid button.out { color: var(--muted); opacity: .5; }
+.mini-grid button.today span { color: var(--today); font-weight: 800; }
+.mini-grid button.sel { background: var(--ink); color: var(--surface); }
+.mini-grid button.sel.today span { color: inherit; }
+.mini-grid i { width: 4px; height: 4px; border-radius: 50%; background: var(--week); }
+.mini-grid i.none { background: transparent; }
+.mini-sel { font-size: .8rem; color: var(--muted); margin-top: 6px; text-align: center; }
+.mini-sel b { color: var(--ink); }
+/* 캘린더 탭은 간단하게: 설명 문구 없이, 주간·월간·연간·다가오는 일정은 한 줄로 접힘 */
+#main[data-tab="view"] #cards .sub { display: none; }
+#main[data-tab="view"] #cards { gap: 0; }
+#main[data-tab="view"] #cards .card { padding-top: 12px; padding-bottom: 8px; }
+#main[data-tab="view"] #cards .big { font-size: 1.4rem; }
+#main[data-tab="view"] #cards .panel-head { margin-bottom: 8px; align-items: center; }
+#main[data-tab="view"] #cards h2 { font-size: 1rem; }
+#main[data-tab="view"] [data-fold] .panel-head { cursor: pointer; margin-bottom: 0; }
+#main[data-tab="view"] [data-fold] h2::after { content: " ▸"; color: var(--muted); font-size: .8em; }
+#main[data-tab="view"] [data-fold].open h2::after { content: " ▾"; }
+#main[data-tab="view"] [data-fold]:not(.open) .list, #main[data-tab="view"] [data-fold]:not(.open) .gauge { display: none; }
+#main[data-tab="view"] [data-fold].open .panel-head { margin-bottom: 8px; }
+#main[data-tab="view"] #upCard { order: 10; }
 .datebar { display: flex; align-items: center; gap: 4px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 50px); z-index: 10; }
 .datebar .arrow { border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; color: var(--ink); }
 .datepick { position: relative; flex: 1; font-size: 1.1rem; font-weight: 700; padding: 4px 6px; }
@@ -351,7 +380,7 @@ ul.list .empty { background: none; }
     </div>
     <div class="side" id="viewSlot">
       <div id="cards" class="side">
-      <div class="card ev-card" id="upCard" hidden>
+      <div class="card ev-card" id="upCard" data-fold="1" hidden>
         <div class="panel-head"><div><h2>다가오는 일정</h2><div class="sub">매달·매년 할 일 중 지난 것과 7일 안의 것</div></div></div>
         <ul class="list" id="upList"></ul>
       </div>
@@ -376,7 +405,7 @@ ul.list .empty { background: none; }
         </form>
       </div>
 
-      <div class="card wk-card" id="weekCard">
+      <div class="card wk-card" id="weekCard" data-fold="1">
         <div class="panel-head">
           <div><h2 id="weekTitle"></h2><div class="sub num" id="weekRange"></div></div>
           <span class="big week num" id="weekPct">–</span>
@@ -389,7 +418,7 @@ ul.list .empty { background: none; }
           <button class="primary" type="submit">추가</button>
         </form>
       </div>
-      <div class="card" id="mCard">
+      <div class="card" id="mCard" data-fold="1">
         <div class="panel-head">
           <div><h2 id="mTitle"></h2><div class="sub">월간 목표 · 이번 달 안에 끝내면 체크</div></div>
           <span class="big day num" id="mPct">–</span>
@@ -401,7 +430,7 @@ ul.list .empty { background: none; }
           <button class="primary" type="submit">추가</button>
         </form>
       </div>
-      <div class="card" id="yCard">
+      <div class="card" id="yCard" data-fold="1">
         <div class="panel-head">
           <div><h2 id="yTitle"></h2><div class="sub">연간 목표 · 올해 안에 끝내면 체크</div></div>
           <span class="big day num" id="yPct">–</span>
@@ -420,12 +449,16 @@ ul.list .empty { background: none; }
   <!-- 추가·편집 탭: 목표와 할 일을 추가하고 고치고 지움 -->
   <section class="pane" data-pane="edit" aria-label="추가·편집">
     <div class="side" id="editSlot">
-      <div class="card datebar">
-        <button class="arrow" id="prevD" type="button" aria-label="전날">‹</button>
-        <label class="datepick"><span id="editDate" class="num"></span>
-          <input type="date" id="dateInput" aria-label="날짜 고르기"></label>
-        <button class="arrow" id="nextD" type="button" aria-label="다음 날">›</button>
-        <button class="btn" id="editToday" type="button">오늘</button>
+      <div class="card mini">
+        <div class="mini-head">
+          <button class="arrow" id="prevMini" type="button" aria-label="이전 달">‹</button>
+          <b id="miniTitle" class="num"></b>
+          <button class="arrow" id="nextMini" type="button" aria-label="다음 달">›</button>
+          <button class="btn" id="editToday" type="button">오늘</button>
+        </div>
+        <div class="mini-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+        <div class="mini-grid" id="miniGrid"></div>
+        <div class="mini-sel">고른 날: <b id="editDate" class="num"></b> · 점 = 할 일 있음</div>
       </div>
     </div>
     <div class="side">
@@ -1095,6 +1128,22 @@ ul.list .empty { background: none; }
     if (mk !== S.view) S.slide = mk > S.view ? 1 : -1;
     S.view = mk; S.pickYear = null; render();
   }
+  // small month calendar in the edit tab: pick a day, dots where there is something to do
+  function renderMini() {
+    if (!S.mini) S.mini = mKey(S.sel);
+    const [y, m] = S.mini.split("-").map(Number);
+    $("miniTitle").textContent = `${y}년 ${m}월`;
+    const first = `${S.mini}-01`, last = ymd(new Date(y, m, 0)), t = today();
+    const cells = [];
+    for (let ds = mondayOf(first); ds <= last || wd(ds) !== 0; ds = addDays(ds, 1)) {
+      const has = extraItems(ds).length + evItems(ds).length > 0;
+      const cls = [mKey(ds) !== S.mini && "out", ds === t && "today", ds === S.sel && "sel"].filter(Boolean).join(" ");
+      cells.push(h("button", { type: "button", class: cls, "aria-label": md(ds) + (has ? ", 할 일 있음" : ""), "aria-pressed": String(ds === S.sel),
+        onclick: () => { S.mini = mKey(ds); select(ds, false); } },
+        h("span", { class: "num", text: parse(ds).getDate() }), h("i", { class: has ? "" : "none" })));
+    }
+    $("miniGrid").replaceChildren(...cells);
+  }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
     $("main").dataset.tab = S.tab;
@@ -1103,7 +1152,7 @@ ul.list .empty { background: none; }
     if ($("cards").parentElement !== slot) slot.append($("cards"));
     const d = parse(S.sel);
     $("editDate").textContent = `${md(S.sel)} ${DOW[d.getDay()]}요일` + (S.sel === today() ? " · 오늘" : "");
-    $("dateInput").value = S.sel;
+    if (S.tab === "edit") renderMini();
     document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
   }
   function render() {
@@ -1121,10 +1170,14 @@ ul.list .empty { background: none; }
   }
 
   // ---------- static controls ----------
-  $("prevD").onclick = () => select(addDays(S.sel, -1), false);
-  $("nextD").onclick = () => select(addDays(S.sel, 1), false);
-  $("editToday").onclick = () => select(today(), false);
-  $("dateInput").addEventListener("change", () => { if ($("dateInput").value) select($("dateInput").value, false); });
+  $("prevMini").onclick = () => { S.mini = addMonths(S.mini || mKey(S.sel), -1); renderMini(); };
+  $("nextMini").onclick = () => { S.mini = addMonths(S.mini || mKey(S.sel), 1); renderMini(); };
+  $("editToday").onclick = () => { S.mini = mKey(today()); select(today(), false); };
+  // tap a folded card's title row on the calendar tab to open or close it
+  document.querySelectorAll("[data-fold] .panel-head").forEach((head) => head.addEventListener("click", () => {
+    if (S.tab !== "view") return;
+    head.parentElement.classList.toggle("open");
+  }));
   $("prevM").onclick = () => goMonth(addMonths(S.view, -1));
   $("nextM").onclick = () => goMonth(addMonths(S.view, 1));
   $("todayBtn").onclick = () => { if (mKey(today()) !== S.view) S.slide = mKey(today()) > S.view ? 1 : -1; S.pickYear = null; select(today(), false); };
