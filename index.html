@@ -33,6 +33,7 @@
   --today: #E5484D;
   --on-today: #FFFFFF;
   --sel: #111111;
+  --row: #F2F2F4;
   --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", system-ui, sans-serif;
   --tabbar: 58px;
   color-scheme: light;
@@ -41,12 +42,13 @@
   :root {
     --bg: #121212; --surface: #121212; --sunken: #1E1E1E; --ink: #F2F2F2; --muted: #7E7E7E; --line: #262626; --line-strong: #4A4A4A;
     --done: #F2F2F2; --on-done: #121212; --track: #2E2E2E; --week: #FF6B5E; --warn: #FF6B5E;
-    --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; color-scheme: dark;
+    --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; color-scheme: dark;
   }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* scrolling only: no pinch zoom and no double-tap zoom (manipulation would still allow pinch) */
 html, body, button, input, label, .cell { touch-action: pan-x pan-y; }
+.cell { cursor: pointer; text-align: center; color: inherit; font: inherit; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
 button, input { font: inherit; color: inherit; }
@@ -94,9 +96,51 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
 .card h3 { margin: 14px 0 4px; font-size: 0.8rem; color: var(--muted); font-weight: 600; letter-spacing: 0.03em; }
 
 /* calendar */
-.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.cal-head h2 { font-size: 1.25rem; }
-.navs { display: flex; gap: 6px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; position: relative; }
+.mnav { display: flex; align-items: center; gap: 2px; }
+.mnav .arrow { border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; color: var(--ink); }
+.mnav .arrow:active { background: var(--sunken); }
+.mtitle { border: 0; background: none; font-size: 1.25rem; font-weight: 700; padding: 4px 6px; border-radius: 8px; letter-spacing: -0.01em; }
+.mtitle::after { content: " ▾"; font-size: .7em; color: var(--muted); }
+.mtitle:active { background: var(--sunken); }
+/* year / month picker */
+.picker { position: absolute; top: 44px; left: 0; z-index: 15; width: min(300px, 100%); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 10px; animation: pickin .18s ease-out; }
+@keyframes pickin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.picker .yr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.picker .yr b { font-size: 1rem; }
+.picker .yr button { border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.3rem; }
+.picker .ms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.picker .ms button { border: 0; background: var(--sunken); border-radius: 10px; min-height: 40px; font-size: .9rem; }
+.picker .ms button[aria-current="true"] { background: var(--ink); color: var(--surface); font-weight: 700; }
+.slide { overflow: hidden; }
+/* calendar modes */
+.modes { margin-left: auto; display: flex; gap: 4px; background: var(--sunken); border-radius: 12px; padding: 3px; }
+.modes button { border: 0; background: none; border-radius: 9px; width: 40px; height: 36px; display: grid; place-items: center; color: var(--muted); }
+.modes button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.modes svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.modename { font-size: .72rem; color: var(--muted); width: 100%; text-align: right; margin-top: -4px; }
+/* labels with a check, stacked (daily mode in cells, weekly mode under each week) */
+.labs { display: grid; gap: 2px; width: 100%; padding: 0 2px; }
+.lab { display: flex; align-items: center; gap: 2px; min-width: 0; font-size: .6rem; line-height: 1.3; background: var(--sunken); border-radius: 3px; padding: 1px 2px; text-align: left; }
+.lab .lk { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); padding: 0; display: grid; place-items: center; }
+.lab .lt { flex: 1; min-width: 0; overflow: hidden; overflow-wrap: anywhere; word-break: break-all;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.mode-day .lab { align-items: flex-start; padding: 2px 2px; }
+.mode-day .lab .lk { width: 11px; height: 11px; margin-top: 1px; }
+.wlabs .lab .lt { white-space: nowrap; display: block; text-overflow: ellipsis; }
+.lab.ev .lt { color: var(--week); }
+.lab.done { background: none; }
+.lab.done .lt { color: var(--muted); text-decoration: line-through; }
+.lab.done .lk { background: var(--done); border-color: var(--done); }
+.lab.done .lk::after { content: ""; width: 5px; height: 3px; border-left: 1.5px solid var(--on-done); border-bottom: 1.5px solid var(--on-done); transform: translateY(-.5px) rotate(-45deg); }
+.wk .lab.done .lk, .wlabs .lab.done .lk { background: var(--week); border-color: var(--week); }
+.wlabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px 6px 2px; border-top: 1px solid var(--line); }
+.wlabs .lab { width: auto; max-width: 100%; font-size: .72rem; padding: 2px 6px 2px 3px; border-radius: 6px; gap: 4px; }
+.wlabs .lab .lk { width: 15px; height: 15px; }
+.wlabs .empty { padding: 2px 0; font-size: .72rem; }
+.mode-day .cell { min-height: 76px; }
+.weeks.mode-week .cell { min-height: 40px; justify-content: center; }
 .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; min-height: 36px; padding: 4px 12px; font-size: 0.88rem; }
 .btn:active { background: var(--sunken); }
 .btn.icon { width: 38px; padding: 0; font-size: 1.1rem; }
@@ -163,8 +207,10 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
 @keyframes glowb { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--week) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 
 ul.list { list-style: none; margin: 0; padding: 0; display: grid; }
-.item { display: flex; align-items: center; gap: 6px; min-height: 48px; border-bottom: 1px solid var(--line); min-width: 0; }
-.item:last-child { border-bottom: 0; }
+/* each goal / schedule row sits on its own light-grey strip so it stands out from the page */
+ul.list { gap: 6px; }
+.item { display: flex; align-items: center; gap: 6px; min-height: 48px; min-width: 0; background: var(--row); border-radius: 12px; padding: 0 6px 0 4px; }
+.ckwrap { margin-left: 0 !important; }
 .ckwrap { display: grid; place-items: center; width: 44px; height: 44px; flex: none; margin-left: -8px; }
 .ck { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong);
   background: var(--surface); display: grid; place-content: center; margin: 0; transition: background-color .2s, border-color .2s; }
@@ -185,6 +231,7 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
 .x { border: 0; background: none; color: var(--muted); min-width: 40px; height: 40px; border-radius: 8px; flex: none; font-size: 1.15rem; line-height: 1; }
 .x.confirm { padding: 0 10px; font-size: 0.8rem; font-weight: 600; color: #fff; background: var(--warn); height: 32px; }
 .empty { color: var(--muted); font-size: 0.88rem; padding: 10px 0; }
+ul.list .empty { background: none; }
 .add { display: flex; gap: 8px; margin-top: 10px; }
 .add input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--sunken); font-size: 16px; }
 .primary { border: 0; border-radius: 10px; padding: 9px 16px; background: var(--ink); color: var(--surface); font-weight: 700; font-size: 0.92rem; white-space: nowrap; }
@@ -260,23 +307,30 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
   <section class="pane" data-pane="cal" aria-label="캘린더">
     <div class="card">
       <div class="cal-head">
-        <h2 id="monthTitle" class="num"></h2>
-        <div class="navs">
-          <button class="btn icon" id="prevM" aria-label="이전 달">‹</button>
-          <button class="btn" id="todayBtn">오늘</button>
-          <button class="btn icon" id="nextM" aria-label="다음 달">›</button>
+        <div class="mnav">
+          <button class="arrow" id="prevM" type="button" aria-label="이전 달">‹</button>
+          <h2><button class="mtitle num" id="monthTitle" type="button" aria-haspopup="dialog" aria-label="연도와 월 고르기"></button></h2>
+          <button class="arrow" id="nextM" type="button" aria-label="다음 달">›</button>
         </div>
+        <button class="btn" id="todayBtn" type="button">오늘</button>
+        <div class="picker" id="picker" role="dialog" aria-label="연도와 월 고르기" hidden></div>
       </div>
-      <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
-      <div class="weeks" id="weeks"></div>
+      <div class="slide" id="slide">
+        <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+        <div class="weeks" id="weeks"></div>
+      </div>
       <div class="stats">
         <div class="stat"><b id="avg" class="num">–</b><span>이번 달 평균 달성률</span></div>
         <div class="stat"><b id="full" class="num">0일</b><span>100% 채운 날</span></div>
-        <div class="legend" aria-hidden="true">0%
-          <span class="rg" style="--p: 0"></span>
-          <span class="rg" style="--p: 50"></span>
-          <span class="rg" style="--p: 100"></span>100%
+        <div class="modes" role="group" aria-label="달력 보기">
+          <button type="button" data-mode="ring" aria-label="반복 목표 달성률 보기" title="달성률">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5" stroke-width="3.2"/></svg></button>
+          <button type="button" data-mode="day" aria-label="일일 할 일 보기" title="일일">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.8-5"/></svg></button>
+          <button type="button" data-mode="week" aria-label="주간 목표 보기" title="주간">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M7 14.5h10"/></svg></button>
         </div>
+        <div class="modename" id="modeName"></div>
       </div>
     </div>
   </section>
@@ -470,6 +524,9 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
     pop: null,
     newKind: "daily",
     newDays: [0, 1, 2, 3, 4, 5, 6],
+    mode: ["ring", "day", "week"].includes(localStorage.getItem("goal-calendar:mode")) ? localStorage.getItem("goal-calendar:mode") : "ring",
+    slide: 0,     // -1 / 1 while moving to the previous / next month
+    pickYear: null, // year shown in the open picker, null = closed
   };
   const KEY = "goal-calendar:v1";
   const normSettings = (d) => ({
@@ -680,10 +737,23 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
   const shown = { cell: {}, week: {} };
   const calVisible = () => wide.matches || S.tab === "cal";
 
+  // a label with its own check; not-done ones first
+  function labs(items, key, cls) {
+    const sorted = [...items].sort((a, b) => a.done - b.done);
+    return h("span", { class: cls || "labs" }, sorted.map((it) =>
+      h("span", { class: "lab" + (it.done ? " done" : "") + (it.kind === "srec" || it.kind === "ev" ? " ev" : "") },
+        h("button", { class: "lk", type: "button", "aria-label": `${it.title} ${it.done ? "완료 취소" : "완료"}`, "aria-pressed": String(it.done),
+          onclick: (e) => { e.stopPropagation(); toggle(it.kind, key, it.id); } }),
+        h("span", { class: "lt", text: it.title }))));
+  }
   function renderCalendar() {
-    const t = today(), vis = calVisible();
+    const t = today(), vis = calVisible(), mode = S.mode;
     const [y, m] = S.view.split("-").map(Number);
     $("monthTitle").textContent = `${y}년 ${m}월`;
+    $("weeks").className = "weeks mode-" + mode;
+    document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    $("modeName").textContent = { ring: "반복 목표 달성률", day: "일일 할 일 · 체크하면 완료", week: "주간 목표 · 체크하면 완료" }[mode];
+    renderPicker();
     const first = `${S.view}-01`, last = ymd(new Date(y, m, 0));
     const after = [];
     const weeks = [];
@@ -698,8 +768,22 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
         if (ds === t) cls.push("today");
         if (ds === S.sel) cls.push("sel");
         let label = md(ds);
-        const cell = h("button", { class: cls.join(" "), type: "button", onclick: () => select(ds, true) },
+        // a div, not a button: in daily mode it holds check buttons of its own
+        const cell = h("div", { class: cls.join(" "), role: "button", tabindex: "0", onclick: () => select(ds, true),
+          onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === cell) { e.preventDefault(); select(ds, true); } } },
           h("span", { class: "d num", text: parse(ds).getDate() }));
+        if (mode === "day") {
+          const items = [...dayItems(ds), ...evItems(ds)];
+          if (items.length) {
+            cell.append(labs(items, ds));
+            const left = items.filter((i) => !i.done).length;
+            label += left ? `, 할 일 ${left}개 남음` : `, 할 일 모두 완료`;
+          }
+          cell.setAttribute("aria-label", label);
+          row.append(cell);
+          continue;
+        }
+        if (mode === "week") { cell.setAttribute("aria-label", label); row.append(cell); continue; }
         if (p != null) {
           label += `, 달성률 ${p}%`;
           const ring = h("span", { class: "rg" });
@@ -735,10 +819,17 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
       if (vis) shown.week[mon] = wp ?? 0;
       const lbl = h("span", { class: "lbl num" });
       if (wp != null) { const o = { _cur: vis ? (shown.week["l" + mon] ?? wp) : wp }; after.push(() => tween(o, wp, 800, (x) => { lbl.textContent = `주간 ${Math.round(x)}%`; })); if (vis) shown.week["l" + mon] = wp; }
-      weeks.push(h("div", { class: "week" }, row,
+      const wl = mode === "week" ? (weekItems(mon).length ? labs(weekItems(mon), mon, "wlabs") : h("div", { class: "wlabs" }, h("span", { class: "empty", text: "주간 목표 없음" }))) : null;
+      weeks.push(h("div", { class: "week" }, row, wl,
         h("div", { class: "wbar", "aria-label": wp == null ? "주간 목표 없음" : `주간 달성률 ${wp}%` }, h("div", { class: "track" }, fill), lbl)));
     }
     $("weeks").replaceChildren(...weeks);
+    if (S.slide && !reduceMotion && $("slide").animate) {
+      // the new month slides in from the side we moved toward
+      $("slide").animate([{ transform: `translateX(${S.slide * 45}%)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 320, easing: "cubic-bezier(.22,.8,.3,1)" });
+    }
+    S.slide = 0;
     void $("weeks").offsetWidth; // commit start values so the transitions run
     after.forEach((f) => f());
 
@@ -877,6 +968,24 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
     const ring = $("todayRing");
     tween(ring, p ?? 0, 800, (v) => ring.style.setProperty("--p", v));
   }
+  function renderPicker() {
+    const pk = $("picker");
+    pk.hidden = S.pickYear == null;
+    if (pk.hidden) return;
+    const [vy, vm] = S.view.split("-").map(Number), py = S.pickYear;
+    pk.replaceChildren(
+      h("div", { class: "yr" },
+        h("button", { type: "button", "aria-label": "이전 해", text: "‹", onclick: (e) => { e.stopPropagation(); S.pickYear--; renderPicker(); } }),
+        h("b", { class: "num", text: `${py}년` }),
+        h("button", { type: "button", "aria-label": "다음 해", text: "›", onclick: (e) => { e.stopPropagation(); S.pickYear++; renderPicker(); } })),
+      h("div", { class: "ms" }, Array.from({ length: 12 }, (_, i) => h("button", { type: "button", class: "num", text: `${i + 1}월`,
+        "aria-current": String(py === vy && i + 1 === vm),
+        onclick: (e) => { e.stopPropagation(); goMonth(`${py}-${pad(i + 1)}`); } }))));
+  }
+  function goMonth(mk) {
+    if (mk !== S.view) S.slide = mk > S.view ? 1 : -1;
+    S.view = mk; S.pickYear = null; render();
+  }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
     document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
@@ -890,15 +999,31 @@ input.edit { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius:
   }
   function select(ds, fromCalendar) {
     S.sel = ds; S.editing = null;
-    if (mKey(ds) !== S.view) S.view = mKey(ds);
+    if (mKey(ds) !== S.view) { if (!S.slide) S.slide = mKey(ds) > S.view ? 1 : -1; S.view = mKey(ds); }
     if (fromCalendar && !wide.matches) { S.tab = "today"; window.scrollTo(0, 0); }
     render();
   }
 
   // ---------- static controls ----------
-  $("prevM").onclick = () => { S.view = addMonths(S.view, -1); render(); };
-  $("nextM").onclick = () => { S.view = addMonths(S.view, 1); render(); };
-  $("todayBtn").onclick = () => select(today(), false);
+  $("prevM").onclick = () => goMonth(addMonths(S.view, -1));
+  $("nextM").onclick = () => goMonth(addMonths(S.view, 1));
+  $("todayBtn").onclick = () => { if (mKey(today()) !== S.view) S.slide = mKey(today()) > S.view ? 1 : -1; S.pickYear = null; select(today(), false); };
+  $("monthTitle").onclick = (e) => { e.stopPropagation(); S.pickYear = S.pickYear == null ? Number(S.view.slice(0, 4)) : null; renderPicker(); };
+  $("picker").addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => { if (S.pickYear != null) { S.pickYear = null; renderPicker(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.pickYear != null) { S.pickYear = null; renderPicker(); } });
+  document.querySelectorAll(".modes button").forEach((b) => b.addEventListener("click", () => {
+    S.mode = b.dataset.mode; try { localStorage.setItem("goal-calendar:mode", S.mode); } catch (e) {}
+    renderCalendar();
+  }));
+  // swipe left / right on the calendar to change month
+  let sx = null, sy = 0;
+  $("slide").addEventListener("touchstart", (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  $("slide").addEventListener("touchend", (e) => {
+    if (sx == null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMonth(addMonths(S.view, dx < 0 ? 1 : -1));
+  });
   document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => {
     if (S.tab === b.dataset.tab) return;
     S.tab = b.dataset.tab; S.editing = null; window.scrollTo(0, 0); render();
