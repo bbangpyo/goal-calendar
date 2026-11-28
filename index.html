@@ -88,6 +88,7 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
 @media (min-width: 920px) {
   .layout { padding-top: 20px; }
   .pane { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  .pane.pane-one { grid-template-columns: minmax(0, 560px); justify-content: center; }
   .tabbar { max-width: 420px; margin: 0 auto 12px; border: 1px solid var(--line); border-radius: 16px; }
 }
 /* 캘린더 탭은 체크만: 추가·삭제·이름 고치기·가져오기는 추가·편집 탭에서 */
@@ -327,7 +328,7 @@ ul.list .empty { background: none; }
 #syncEmail { overflow-wrap: anywhere; }
 
 /* tab bar */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(2, 1fr);
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
   background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -509,7 +510,12 @@ ul.list .empty { background: none; }
         <div id="srecList"></div>
         <p class="note">바꾸거나 지워도 오늘(주간·월간·연간 목표는 이번 주·달·해)부터 적용돼요. 지난 기록과 달성률은 그대로 남아요.</p>
       </div>
+    </div>
+  </section>
 
+  <!-- 설정 탭: 기기 연동과 백업 -->
+  <section class="pane pane-one" data-pane="settings" aria-label="설정">
+    <div class="side">
       <div class="card" id="syncCard" hidden>
         <h2>기기 연동</h2>
         <div id="syncOut">
@@ -549,6 +555,8 @@ ul.list .empty { background: none; }
     <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>캘린더</button>
   <button role="tab" data-tab="edit" aria-selected="false">
     <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>추가·편집</button>
+  <button role="tab" data-tab="settings" aria-selected="false">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
@@ -1034,7 +1042,9 @@ ul.list .empty { background: none; }
   function renderWeek() {
     const mon = mondayOf(S.sel), sun = addDays(mon, 6);
     const thu = parse(addDays(mon, 4));
-    $("weekTitle").textContent = `${thu.getMonth() + 1}월 ${Math.ceil(thu.getDate() / 7)}째 주 목표`;
+    const n = Math.round((parse(mon) - parse(mondayOf(today()))) / (7 * 86400000));
+    const rel = n === 0 ? "이번 주" : n === 1 ? "다음 주" : n === -1 ? "지난주" : n > 0 ? `${n}주 후` : `${-n}주 전`;
+    $("weekTitle").textContent = `${thu.getMonth() + 1}월 ${Math.ceil(thu.getDate() / 7)}째 주 목표 (${rel})`;
     const a = parse(mon), b = parse(sun);
     $("weekRange").textContent = `${a.getMonth() + 1}/${a.getDate()} – ${b.getMonth() + 1}/${b.getDate()}`;
     const items = weekItems(mon);
