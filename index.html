@@ -246,7 +246,7 @@ ul.list .empty { background: none; }
 .ev-card .ck:checked { background: var(--ink); border-color: var(--ink); }
 
 /* recurring settings */
-.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
 .seg button { border: 0; background: none; border-radius: 8px; padding: 7px 0; font-size: 0.88rem; color: var(--muted); font-weight: 600; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .newrec { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--sunken); border: 1px solid var(--line); margin-top: 12px; }
@@ -322,6 +322,8 @@ ul.list .empty { background: none; }
       <div class="stats">
         <div class="stat"><b id="avg" class="num">–</b><span>이번 달 평균 달성률</span></div>
         <div class="stat"><b id="full" class="num">0일</b><span>100% 채운 날</span></div>
+        <div class="stat"><b id="mStat" class="num">–</b><span>월간 목표</span></div>
+        <div class="stat"><b id="yStat" class="num">–</b><span>연간 목표</span></div>
         <div class="modes" role="group" aria-label="달력 보기">
           <button type="button" data-mode="ring" aria-label="반복 목표 달성률 보기" title="달성률">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5" stroke-width="3.2"/></svg></button>
@@ -338,7 +340,7 @@ ul.list .empty { background: none; }
   <div class="side">
     <section class="pane active" data-pane="today" aria-label="목표">
       <div class="card ev-card" id="upCard" hidden>
-        <div class="panel-head"><div><h2>다가오는 일정</h2><div class="sub">매달·매년 반복하는 일간 목표 중 지난 것과 7일 안의 것</div></div></div>
+        <div class="panel-head"><div><h2>다가오는 일정</h2><div class="sub">매달·매년 할 일 중 지난 것과 7일 안의 것</div></div></div>
         <ul class="list" id="upList"></ul>
       </div>
 
@@ -352,11 +354,11 @@ ul.list .empty { background: none; }
       </div>
 
       <div class="card" id="todoCard">
-        <div class="panel-head"><div><h2 id="todoTitle">일간 목표</h2><div class="sub">그날 할 일 · 매달·매년 반복도 돼요 · 달성률에는 들어가지 않아요</div></div></div>
+        <div class="panel-head"><div><h2 id="todoTitle">할 일</h2><div class="sub">월세·예매처럼 목표가 아닌 할 일 · 매달·매년 반복도 돼요 · 달성률에는 안 들어가요</div></div></div>
         <ul class="list" id="todoList"></ul>
         <button class="carry" id="dayCarry" hidden></button>
         <form class="add" id="dayAdd">
-          <input id="dayInput" placeholder="예: 월세 내기" autocomplete="off" enterkeyhint="done" aria-label="일간 목표">
+          <input id="dayInput" placeholder="예: 월세 내기" autocomplete="off" enterkeyhint="done" aria-label="할 일">
           <select id="evRep" aria-label="반복"></select>
           <button class="primary" type="submit">추가</button>
         </form>
@@ -375,6 +377,30 @@ ul.list .empty { background: none; }
           <button class="primary" type="submit">추가</button>
         </form>
       </div>
+      <div class="card" id="mCard">
+        <div class="panel-head">
+          <div><h2 id="mTitle"></h2><div class="sub">월간 목표 · 이번 달 안에 끝내면 체크</div></div>
+          <span class="big day num" id="mPct">–</span>
+        </div>
+        <div class="gauge"><div id="mBar" style="background: var(--done)"></div></div>
+        <ul class="list" id="mList"></ul>
+        <form class="add" id="mAdd">
+          <input id="mInput" placeholder="이번 달만 할 목표 추가" autocomplete="off" enterkeyhint="done" aria-label="이번 달만 할 목표 추가">
+          <button class="primary" type="submit">추가</button>
+        </form>
+      </div>
+      <div class="card" id="yCard">
+        <div class="panel-head">
+          <div><h2 id="yTitle"></h2><div class="sub">연간 목표 · 올해 안에 끝내면 체크</div></div>
+          <span class="big day num" id="yPct">–</span>
+        </div>
+        <div class="gauge"><div id="yBar" style="background: var(--done)"></div></div>
+        <ul class="list" id="yList"></ul>
+        <form class="add" id="yAdd">
+          <input id="yInput" placeholder="올해만 할 목표 추가" autocomplete="off" enterkeyhint="done" aria-label="올해만 할 목표 추가">
+          <button class="primary" type="submit">추가</button>
+        </form>
+      </div>
     </section>
 
     <section class="pane" data-pane="settings" aria-label="설정">
@@ -383,8 +409,10 @@ ul.list .empty { background: none; }
         <div class="sub">한 번 정해 두면 매일 다시 적지 않아도 자동으로 들어가요</div>
         <form class="newrec" id="recAdd">
           <div class="seg" role="group" aria-label="반복 종류">
-            <button type="button" id="kindDaily" aria-pressed="true">요일마다 (일간)</button>
-            <button type="button" id="kindWeekly" aria-pressed="false">매주 (주간)</button>
+            <button type="button" data-kind="daily" aria-pressed="true">요일마다</button>
+            <button type="button" data-kind="weekly" aria-pressed="false">매주</button>
+            <button type="button" data-kind="monthly" aria-pressed="false">매달</button>
+            <button type="button" data-kind="yearly" aria-pressed="false">매년</button>
           </div>
           <div class="add">
             <input id="recInput" placeholder="예: 영어 단어 30개" autocomplete="off" enterkeyhint="done" aria-label="반복 목표 이름">
@@ -398,15 +426,19 @@ ul.list .empty { background: none; }
             </div>
             <div id="newDays"></div>
           </div>
-          <p class="hint" id="weeklyHint" hidden>매주 주간 목표에 자동으로 들어가요. 그 주 안에 끝내면 체크하면 돼요.</p>
+          <p class="hint" id="weeklyHint" hidden></p>
         </form>
         <h3>일간 반복 목표</h3>
         <div id="recList"></div>
         <h3>주간 반복 목표</h3>
         <div id="wrecList"></div>
-        <h3>매달·매년 일간 목표</h3>
+        <h3>월간 반복 목표</h3>
+        <div id="mrecList"></div>
+        <h3>연간 반복 목표</h3>
+        <div id="yrecList"></div>
+        <h3>매달·매년 할 일</h3>
         <div id="srecList"></div>
-        <p class="note">바꾸거나 지워도 오늘(주간 목표는 이번 주)부터 적용돼요. 지난 기록과 달성률은 그대로 남아요.</p>
+        <p class="note">바꾸거나 지워도 오늘(주간·월간·연간 목표는 이번 주·달·해)부터 적용돼요. 지난 기록과 달성률은 그대로 남아요.</p>
       </div>
 
       <div class="card" id="syncCard" hidden>
@@ -510,7 +542,7 @@ ul.list .empty { background: none; }
 
   // ---------- state ----------
   const S = {
-    settings: { recurring: [], weekly: [], schedules: [] },
+    settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [] },
     months: {},
     view: mKey(today()),
     sel: today(),
@@ -529,6 +561,8 @@ ul.list .empty { background: none; }
     recurring: Array.isArray(d?.recurring) ? d.recurring : [],
     weekly: Array.isArray(d?.weekly) ? d.weekly : [],
     schedules: Array.isArray(d?.schedules) ? d.schedules : [],
+    monthly: Array.isArray(d?.monthly) ? d.monthly : [],
+    yearly: Array.isArray(d?.yearly) ? d.yearly : [],
   });
   const month = (mk) => S.months[mk] || (S.months[mk] = { days: {}, weeks: {} });
   const peekDay = (ds) => S.months[mKey(ds)]?.days?.[ds];
@@ -625,11 +659,26 @@ ul.list .empty { background: none; }
     ];
   }
   const repLabel = (it) => (it.rep === "m" ? "매달" : it.rep === "y" ? "매년" : "");
+  // month / year goals. k = "m" (key "2026-11") or "y" (key "2026"); stored in months[...].month and months["YYYY-01"].year
+  const pKey = (k, ds) => (k === "m" ? mKey(ds) : ds.slice(0, 4));
+  const pDoc = (k, key) => (k === "m" ? key : key + "-01");
+  const pField = (k) => (k === "m" ? "month" : "year");
+  const pList = (k) => (k === "m" ? S.settings.monthly : S.settings.yearly);
+  const peekPer = (k, key) => S.months[pDoc(k, key)]?.[pField(k)];
+  function per(k, key) { const m = month(pDoc(k, key)); const p = m[pField(k)] || (m[pField(k)] = {}); p.items ||= []; p.done ||= {}; return p; }
+  function perItems(k, key) {
+    const p = peekPer(k, key); const done = p?.done || {};
+    return [
+      ...pList(k).filter((g) => key >= g.created && (!g.deleted || key < g.deleted)).map((g) => ({ kind: k + "rec", id: g.id, title: g.title, done: !!done[g.id] })),
+      ...(p?.items || []).map((x) => ({ kind: k + "item", id: x.id, title: x.title, done: !!x.done })),
+    ];
+  }
   const ratio = (it) => (it.length ? Math.round((it.filter((i) => i.done).length * 100) / it.length) : null);
   // achievement counts repeating daily goals only; one-off daily goals are just checked off
   const recItems = (ds) => dayItems(ds).filter((i) => i.kind === "rec");
   const extraItems = (ds) => dayItems(ds).filter((i) => i.kind === "extra");
   const dayPct = (ds) => (ds > today() ? null : ratio(recItems(ds)));
+  const perPct = (k, key) => (key > pKey(k, today()) ? null : ratio(perItems(k, key)));
   const weekPct = (mon) => (mon > mondayOf(today()) ? null : ratio(weekItems(mon)));
 
   // ---------- actions ----------
@@ -638,6 +687,8 @@ ul.list .empty { background: none; }
     else if (kind === "extra") { const x = day(key).extra.find((e) => e.id === id); if (x) x.done = !x.done; }
     else if (kind === "wrec") { const w = week(key); if (w.done[id]) delete w.done[id]; else w.done[id] = true; }
     else if (kind === "witem") { const x = week(key).items.find((e) => e.id === id); if (x) x.done = !x.done; }
+    else if (kind === "mrec" || kind === "yrec") { const p = per(kind[0], key); if (p.done[id]) delete p.done[id]; else p.done[id] = true; }
+    else if (kind === "mitem" || kind === "yitem") { const x = per(kind[0], key).items.find((e) => e.id === id); if (x) x.done = !x.done; }
     else if (kind === "srec") { const d = day(key); if (d.sdone[id]) delete d.sdone[id]; else d.sdone[id] = true; }
     else if (kind === "ev") { const x = day(key).events.find((e) => e.id === id); if (x) x.done = !x.done; }
     S.pop = kind + key + id;
@@ -646,11 +697,13 @@ ul.list .empty { background: none; }
   function addRec(title) {
     const t = today();
     if (S.newKind === "weekly") S.settings.weekly.push({ id: newId(), title, created: mondayOf(t), deleted: null });
+    else if (S.newKind === "monthly") S.settings.monthly.push({ id: newId(), title, created: mKey(t), deleted: null });
+    else if (S.newKind === "yearly") S.settings.yearly.push({ id: newId(), title, created: t.slice(0, 4), deleted: null });
     else {
       if (!S.newDays.length) { toast("요일을 하나 이상 골라 주세요"); return false; }
       S.settings.recurring.push({ id: newId(), title, created: t, deleted: null, versions: [{ from: t, days: [...S.newDays].sort() }] });
     }
-    save(); toast(S.newKind === "weekly" ? "주간 반복 목표를 추가했어요" : "일간 반복 목표를 추가했어요");
+    save(); toast({ weekly: "주간", monthly: "월간", yearly: "연간", daily: "일간" }[S.newKind] + " 반복 목표를 추가했어요");
     return true;
   }
   function setRecDays(g, days) {
@@ -670,6 +723,12 @@ ul.list .empty { background: none; }
     if (g.created >= mon) S.settings.weekly = S.settings.weekly.filter((x) => x.id !== g.id); else g.deleted = mon;
     save();
   }
+  function deletePRec(k, g) {
+    const cur = pKey(k, today());
+    if (g.created >= cur) { if (k === "m") S.settings.monthly = S.settings.monthly.filter((x) => x.id !== g.id); else S.settings.yearly = S.settings.yearly.filter((x) => x.id !== g.id); }
+    else g.deleted = cur;
+    save();
+  }
   function deleteSched(g) {
     const t = today();
     if (g.from >= t) S.settings.schedules = S.settings.schedules.filter((x) => x.id !== g.id); else g.deleted = t;
@@ -685,6 +744,8 @@ ul.list .empty { background: none; }
       else if (e.kind === "wrec") target = S.settings.weekly.find((x) => x.id === e.id);
       else if (e.kind === "extra") target = day(e.key).extra.find((x) => x.id === e.id);
       else if (e.kind === "witem") target = week(e.key).items.find((x) => x.id === e.id);
+      else if (e.kind === "mrec" || e.kind === "yrec") target = pList(e.kind[0]).find((x) => x.id === e.id);
+      else if (e.kind === "mitem" || e.kind === "yitem") target = per(e.kind[0], e.key).items.find((x) => x.id === e.id);
       else if (e.kind === "srec") target = S.settings.schedules.find((x) => x.id === e.id);
       else if (e.kind === "ev") target = day(e.key).events.find((x) => x.id === e.id);
       if (target && target.title !== v) { target.title = v; save(); return; }
@@ -723,7 +784,7 @@ ul.list .empty { background: none; }
     const cb = h("input", { type: "checkbox", class: "ck" + (S.pop === it.kind + key + it.id ? " pop" : ""), "aria-label": it.title + " 완료" });
     cb.checked = it.done;
     cb.addEventListener("change", () => toggle(it.kind, key, it.id));
-    const recurring = it.kind === "rec" || it.kind === "wrec" || it.kind === "srec";
+    const recurring = ["rec", "wrec", "srec", "mrec", "yrec"].includes(it.kind);
     const tail = compact ? (recurring ? h("span", { class: "tag", text: repLabel(it) || "반복" }) : null)
       : recurring ? h("span", { class: "tag", text: repLabel(it) || "반복" }) : delBtn("x" + key + it.id, onDelete, "지우기");
     return h("li", { class: "item " + cls + (it.done ? " done" : "") },
@@ -751,7 +812,7 @@ ul.list .empty { background: none; }
     $("monthTitle").textContent = `${y}년 ${m}월`;
     $("weeks").className = "weeks mode-" + mode;
     document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
-    $("modeName").textContent = { ring: "반복 목표 달성률", day: "일일 할 일 · 체크하면 완료", week: "주간 목표 · 체크하면 완료" }[mode];
+    $("modeName").textContent = { ring: "반복 목표 달성률", day: "할 일 · 체크하면 완료", week: "주간 목표 · 체크하면 완료" }[mode];
     renderPicker();
     const first = `${S.view}-01`, last = ymd(new Date(y, m, 0));
     const after = [];
@@ -838,6 +899,8 @@ ul.list .empty { background: none; }
       sum += p; n++; if (p === 100) full++;
     }
     countTo($("avg"), n ? Math.round(sum / n) : null);
+    countTo($("mStat"), perPct("m", S.view));
+    countTo($("yStat"), perPct("y", S.view.slice(0, 4)));
     $("full").textContent = full + "일";
   }
 
@@ -860,13 +923,13 @@ ul.list .empty { background: none; }
     $("dayList").replaceChildren(...(list.length ? list : [h("li", { class: "empty", text:
       S.settings.recurring.some((g) => !g.deleted) ? "이날은 정해진 반복 목표가 없어요."
         : "반복 설정 탭에서 목표를 추가하면 정한 요일마다 여기에 자동으로 들어가요." })]));
-    $("todoTitle").textContent = ds === t ? "오늘 일간 목표" : `${md(ds)} 일간 목표`;
+    $("todoTitle").textContent = ds === t ? "오늘 할 일" : `${md(ds)} 할 일`;
     const todos = [...evItems(ds), ...extraItems(ds)].map((it) => itemRow(it, ds, "", () => {
       const d = day(ds);
       if (it.kind === "ev") d.events = d.events.filter((e) => e.id !== it.id); else d.extra = d.extra.filter((e) => e.id !== it.id);
       save();
     }));
-    $("todoList").replaceChildren(...(todos.length ? todos : [h("li", { class: "empty", text: "이날만 할 일을 아래에 적어 보세요." })]));
+    $("todoList").replaceChildren(...(todos.length ? todos : [h("li", { class: "empty", text: "이날 할 일이 없어요." })]));
 
     const have = new Set((peekDay(ds)?.extra || []).map((x) => x.title));
     const left = (peekDay(addDays(ds, -1))?.extra || []).filter((x) => !x.done && !have.has(x.title));
@@ -923,6 +986,20 @@ ul.list .empty { background: none; }
     c.textContent = `+ 지난주 못 끝낸 목표 ${left.length}개 가져오기`;
     c.onclick = () => { const w = week(mon); for (const x of left) w.items.push({ id: newId(), title: x.title, done: false }); save(); };
   }
+  function renderPer(k) {
+    const key = pKey(k, S.sel);
+    $(k + "Title").textContent = k === "m" ? `${Number(key.slice(5))}월 목표` : `${key}년 목표`;
+    const items = perItems(k, key);
+    const p = ratio(items);
+    countTo($(k + "Pct"), p);
+    $(k + "Bar").style.width = (p || 0) + "%";
+    cheer($(k + "Card"), last[k]?.p, p, last[k]?.key === key);
+    last[k] = { key, p };
+    const list = items.map((it) => itemRow(it, key, "", () => { const x = per(k, key); x.items = x.items.filter((e) => e.id !== it.id); save(); }));
+    $(k + "List").replaceChildren(...(list.length ? list : [h("li", { class: "empty", text: k === "m"
+      ? "반복 설정에서 '매달' 목표를 정하거나, 이번 달만 할 목표를 아래에 적어 보세요."
+      : "반복 설정에서 '매년' 목표를 정하거나, 올해만 할 목표를 아래에 적어 보세요." })]));
+  }
   function dayChips(selected, onToggle, small) {
     return h("div", { class: "chips" + (small ? " sm" : ""), role: "group", "aria-label": "요일" },
       ORDER.map((d) => h("button", { type: "button", class: "chip", "aria-pressed": selected.includes(d) ? "true" : "false", text: DOW[d], onclick: () => onToggle(d) })));
@@ -949,14 +1026,23 @@ ul.list .empty { background: none; }
         h("div", { style: "display: grid; min-width: 0;" }, titleNode("srec", g.id, "set", g.title, true),
           h("span", { class: "sub num", text: g.rep === "m" ? `매달 ${g.day}일` : `매년 ${g.month}월 ${g.day}일` })),
         delBtn("s" + g.id, () => deleteSched(g), g.title + " 지우기"))
-    ) : [h("div", { class: "empty", text: "아직 없어요. 목표 탭의 일간 목표에서 '매달'이나 '매년'을 골라 추가해 보세요." })]));
+    ) : [h("div", { class: "empty", text: "아직 없어요. 목표 탭의 할 일에서 '매달'이나 '매년'을 골라 추가해 보세요." })]));
 
-    const weekly = S.newKind === "weekly";
-    $("kindDaily").setAttribute("aria-pressed", String(!weekly));
-    $("kindWeekly").setAttribute("aria-pressed", String(weekly));
-    $("dailyOpts").style.display = weekly ? "none" : "grid";
-    $("weeklyHint").hidden = !weekly;
-    $("recInput").placeholder = weekly ? "예: 책 한 권 읽기" : "예: 영어 단어 30개";
+    for (const [k, id] of [["m", "mrecList"], ["y", "yrecList"]]) {
+      const gs = pList(k).filter((g) => !g.deleted);
+      $(id).replaceChildren(...(gs.length ? gs.map((g) =>
+        h("div", { class: "rec wkrec" }, titleNode(k + "rec", g.id, "set", g.title, true), delBtn(k + g.id, () => deletePRec(k, g), g.title + " 지우기"))
+      ) : [h("div", { class: "empty", text: `아직 없어요. 위에서 '${k === "m" ? "매달" : "매년"}'을 골라 추가해 보세요.` })]));
+    }
+
+    const kind = S.newKind;
+    document.querySelectorAll("#recAdd .seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === kind)));
+    $("dailyOpts").style.display = kind === "daily" ? "grid" : "none";
+    $("weeklyHint").hidden = kind === "daily";
+    $("weeklyHint").textContent = { weekly: "매주 주간 목표에 자동으로 들어가요. 그 주 안에 끝내면 체크하면 돼요.",
+      monthly: "매달 월간 목표에 자동으로 들어가요. 그 달 안에 끝내면 체크하면 돼요.",
+      yearly: "매년 연간 목표에 자동으로 들어가요. 그 해 안에 끝내면 체크하면 돼요." }[kind] || "";
+    $("recInput").placeholder = { daily: "예: 영어 단어 30개", weekly: "예: 책 한 권 읽기", monthly: "예: 책 2권 읽기", yearly: "예: 건강검진 받기" }[kind];
     $("newDays").replaceChildren(dayChips(S.newDays, (d) => {
       S.newDays = S.newDays.includes(d) ? S.newDays.filter((x) => x !== d) : [...S.newDays, d];
       renderSettings();
@@ -992,7 +1078,7 @@ ul.list .empty { background: none; }
   }
   function render() {
     rendering = true;
-    try { renderTabs(); renderCalendar(); renderDay(); renderEvents(); renderWeek(); renderSettings(); renderHeader(); }
+    try { renderTabs(); renderCalendar(); renderDay(); renderEvents(); renderWeek(); renderPer("m"); renderPer("y"); renderSettings(); renderHeader(); }
     finally { rendering = false; S.pop = null; }
     const f = $("edit-field");
     if (f && document.activeElement !== f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -1045,8 +1131,11 @@ ul.list .empty { background: none; }
     if (!v) { inp.focus(); return; }
     if (addRec(v)) inp.value = "";
   });
-  $("kindDaily").onclick = () => { S.newKind = "daily"; renderSettings(); };
-  $("kindWeekly").onclick = () => { S.newKind = "weekly"; renderSettings(); };
+  document.querySelectorAll("#recAdd .seg button").forEach((b) => { b.onclick = () => { S.newKind = b.dataset.kind; renderSettings(); }; });
+  for (const k of ["m", "y"]) $(k + "Add").addEventListener("submit", (e) => {
+    e.preventDefault(); const inp = $(k + "Input"); const v = inp.value.trim(); if (!v) return;
+    per(k, pKey(k, S.sel)).items.push({ id: newId(), title: v, done: false }); inp.value = ""; save();
+  });
   document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => {
     S.newDays = { all: [0, 1, 2, 3, 4, 5, 6], wk: [1, 2, 3, 4, 5], we: [0, 6] }[b.dataset.preset];
     renderSettings();
