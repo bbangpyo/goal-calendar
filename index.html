@@ -81,12 +81,23 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
   padding-top: 14px;
   padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px) + 24px);
 }
-.side, .pane { display: grid; gap: 16px; min-width: 0; }
-@media (max-width: 919px) { .pane:not(.active) { display: none; } }
+.layout { display: block; }
+.side, .pane { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.pane:not(.active) { display: none; }
+#cards { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 60px); }
 @media (min-width: 920px) {
-  .layout { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); padding-bottom: 40px; padding-top: 20px; }
-  .tabbar { display: none !important; }
+  .layout { padding-top: 20px; }
+  .pane { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  .tabbar { max-width: 420px; margin: 0 auto 12px; border: 1px solid var(--line); border-radius: 16px; }
 }
+/* 캘린더 탭은 체크만: 추가·삭제·이름 고치기·가져오기는 추가·편집 탭에서 */
+#main[data-tab="view"] .add, #main[data-tab="view"] .carry, #main[data-tab="view"] .item .x { display: none; }
+#main[data-tab="edit"] #upCard { display: none; }
+.datebar { display: flex; align-items: center; gap: 4px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 50px); z-index: 10; }
+.datebar .arrow { border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; color: var(--ink); }
+.datepick { position: relative; flex: 1; font-size: 1.1rem; font-weight: 700; padding: 4px 6px; }
+.datepick::after { content: " ▾"; font-size: .7em; color: var(--muted); }
+.datepick input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 
 /* flat sections instead of boxed cards */
 .card { background: var(--surface); padding: 8px 4px; min-width: 0; }
@@ -276,7 +287,7 @@ ul.list .empty { background: none; }
 #syncEmail { overflow-wrap: anywhere; }
 
 /* tab bar */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(2, 1fr);
   background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -303,8 +314,10 @@ ul.list .empty { background: none; }
   </div>
 </header>
 
-<main class="layout">
-  <section class="pane" data-pane="cal" aria-label="캘린더">
+<main class="layout" id="main" data-tab="view">
+  <!-- 캘린더 탭: 달력을 보고 그날 목표를 체크 -->
+  <section class="pane active" data-pane="view" aria-label="캘린더">
+    <div class="side">
     <div class="card">
       <div class="cal-head">
         <div class="mnav">
@@ -335,10 +348,9 @@ ul.list .empty { background: none; }
         <div class="modename" id="modeName"></div>
       </div>
     </div>
-  </section>
-
-  <div class="side">
-    <section class="pane active" data-pane="today" aria-label="목표">
+    </div>
+    <div class="side" id="viewSlot">
+      <div id="cards" class="side">
       <div class="card ev-card" id="upCard" hidden>
         <div class="panel-head"><div><h2>다가오는 일정</h2><div class="sub">매달·매년 할 일 중 지난 것과 7일 안의 것</div></div></div>
         <ul class="list" id="upList"></ul>
@@ -401,9 +413,22 @@ ul.list .empty { background: none; }
           <button class="primary" type="submit">추가</button>
         </form>
       </div>
-    </section>
+      </div>
+    </div>
+  </section>
 
-    <section class="pane" data-pane="settings" aria-label="설정">
+  <!-- 추가·편집 탭: 목표와 할 일을 추가하고 고치고 지움 -->
+  <section class="pane" data-pane="edit" aria-label="추가·편집">
+    <div class="side" id="editSlot">
+      <div class="card datebar">
+        <button class="arrow" id="prevD" type="button" aria-label="전날">‹</button>
+        <label class="datepick"><span id="editDate" class="num"></span>
+          <input type="date" id="dateInput" aria-label="날짜 고르기"></label>
+        <button class="arrow" id="nextD" type="button" aria-label="다음 날">›</button>
+        <button class="btn" id="editToday" type="button">오늘</button>
+      </div>
+    </div>
+    <div class="side">
       <div class="card">
         <h2>반복 목표 설정</h2>
         <div class="sub">한 번 정해 두면 매일 다시 적지 않아도 자동으로 들어가요</div>
@@ -471,17 +496,15 @@ ul.list .empty { background: none; }
           <input type="file" id="importFile" accept="application/json,.json" hidden>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </main>
 
 <nav class="tabbar" role="tablist" aria-label="화면">
-  <button role="tab" data-tab="today" aria-selected="true">
-    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.8-5"/></svg>목표</button>
-  <button role="tab" data-tab="cal" aria-selected="false">
+  <button role="tab" data-tab="view" aria-selected="true">
     <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>캘린더</button>
-  <button role="tab" data-tab="settings" aria-selected="false">
-    <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>반복 설정</button>
+  <button role="tab" data-tab="edit" aria-selected="false">
+    <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>추가·편집</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
@@ -546,7 +569,7 @@ ul.list .empty { background: none; }
     months: {},
     view: mKey(today()),
     sel: today(),
-    tab: "today",
+    tab: "view",
     editing: null,
     confirm: null,
     pop: null,
@@ -789,13 +812,13 @@ ul.list .empty { background: none; }
       : recurring ? h("span", { class: "tag", text: repLabel(it) || "반복" }) : delBtn("x" + key + it.id, onDelete, "지우기");
     return h("li", { class: "item " + cls + (it.done ? " done" : "") },
       h("label", { class: "ckwrap" }, cb),
-      titleNode(it.kind, it.id, key, it.title, !recurring && !compact),
+      titleNode(it.kind, it.id, key, it.title, !recurring && !compact && S.tab === "edit"),
       tail);
   }
 
   // calendar values last shown on screen, so changes animate when the calendar comes into view
   const shown = { cell: {}, week: {} };
-  const calVisible = () => wide.matches || S.tab === "cal";
+  const calVisible = () => S.tab === "view";
 
   // a label with its own check; not-done ones first
   function labs(items, key, cls) {
@@ -1074,6 +1097,13 @@ ul.list .empty { background: none; }
   }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
+    $("main").dataset.tab = S.tab;
+    // the goal cards live in whichever tab is open
+    const slot = $(S.tab === "edit" ? "editSlot" : "viewSlot");
+    if ($("cards").parentElement !== slot) slot.append($("cards"));
+    const d = parse(S.sel);
+    $("editDate").textContent = `${md(S.sel)} ${DOW[d.getDay()]}요일` + (S.sel === today() ? " · 오늘" : "");
+    $("dateInput").value = S.sel;
     document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
   }
   function render() {
@@ -1086,11 +1116,15 @@ ul.list .empty { background: none; }
   function select(ds, fromCalendar) {
     S.sel = ds; S.editing = null;
     if (mKey(ds) !== S.view) { if (!S.slide) S.slide = mKey(ds) > S.view ? 1 : -1; S.view = mKey(ds); }
-    if (fromCalendar && !wide.matches) { S.tab = "today"; window.scrollTo(0, 0); }
+    if (fromCalendar && !wide.matches) { render(); $("cards").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); return; }
     render();
   }
 
   // ---------- static controls ----------
+  $("prevD").onclick = () => select(addDays(S.sel, -1), false);
+  $("nextD").onclick = () => select(addDays(S.sel, 1), false);
+  $("editToday").onclick = () => select(today(), false);
+  $("dateInput").addEventListener("change", () => { if ($("dateInput").value) select($("dateInput").value, false); });
   $("prevM").onclick = () => goMonth(addMonths(S.view, -1));
   $("nextM").onclick = () => goMonth(addMonths(S.view, 1));
   $("todayBtn").onclick = () => { if (mKey(today()) !== S.view) S.slide = mKey(today()) > S.view ? 1 : -1; S.pickYear = null; select(today(), false); };
