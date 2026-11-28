@@ -121,7 +121,18 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
 #main[data-tab="view"] [data-fold].open h2::after { content: " ▾"; }
 #main[data-tab="view"] [data-fold]:not(.open) .list, #main[data-tab="view"] [data-fold]:not(.open) .gauge { display: none; }
 #main[data-tab="view"] [data-fold].open .panel-head { margin-bottom: 8px; }
+/* 캘린더 탭 순서: 연간 · 월간(접힘) → 반복 목표 → 할 일 → 주간 → 다가오는 일정(접힘) */
+#main[data-tab="view"] #yCard { order: -2; }
+#main[data-tab="view"] #mCard { order: -1; }
 #main[data-tab="view"] #upCard { order: 10; }
+/* 반복 목표는 짧아서 2열 */
+#dayList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#dayList .empty { grid-column: 1 / -1; }
+#dayList .item .t { font-size: .92rem; }
+#dayList .tag { display: none; }
+/* 추가·편집 탭에서는 반복 목표 카드를 숨김 (체크는 캘린더 탭에서) */
+#main[data-tab="edit"] #dayCard { display: none; }
+h3.sep { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); }
 .datebar { display: flex; align-items: center; gap: 4px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 50px); z-index: 10; }
 .datebar .arrow { border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.4rem; line-height: 1; color: var(--ink); }
 .datepick { position: relative; flex: 1; font-size: 1.1rem; font-weight: 700; padding: 4px 6px; }
@@ -405,7 +416,7 @@ ul.list .empty { background: none; }
         </form>
       </div>
 
-      <div class="card wk-card" id="weekCard" data-fold="1">
+      <div class="card wk-card" id="weekCard">
         <div class="panel-head">
           <div><h2 id="weekTitle"></h2><div class="sub num" id="weekRange"></div></div>
           <span class="big week num" id="weekPct">–</span>
@@ -486,15 +497,15 @@ ul.list .empty { background: none; }
           </div>
           <p class="hint" id="weeklyHint" hidden></p>
         </form>
-        <h3>일간 반복 목표</h3>
+        <h3 data-k="daily">요일마다 반복 목표</h3>
         <div id="recList"></div>
-        <h3>주간 반복 목표</h3>
+        <h3 data-k="weekly">주간 반복 목표</h3>
         <div id="wrecList"></div>
-        <h3>월간 반복 목표</h3>
+        <h3 data-k="monthly">월간 반복 목표</h3>
         <div id="mrecList"></div>
-        <h3>연간 반복 목표</h3>
+        <h3 data-k="yearly">연간 반복 목표</h3>
         <div id="yrecList"></div>
-        <h3>매달·매년 할 일</h3>
+        <h3 class="sep">매달·매년 할 일</h3>
         <div id="srecList"></div>
         <p class="note">바꾸거나 지워도 오늘(주간·월간·연간 목표는 이번 주·달·해)부터 적용돼요. 지난 기록과 달성률은 그대로 남아요.</p>
       </div>
@@ -1092,6 +1103,8 @@ ul.list .empty { background: none; }
     }
 
     const kind = S.newKind;
+    const ids = { daily: "recList", weekly: "wrecList", monthly: "mrecList", yearly: "yrecList" };
+    for (const [k, id] of Object.entries(ids)) { $(id).hidden = k !== kind; document.querySelector(`h3[data-k="${k}"]`).hidden = k !== kind; }
     document.querySelectorAll("#recAdd .seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === kind)));
     $("dailyOpts").style.display = kind === "daily" ? "grid" : "none";
     $("weeklyHint").hidden = kind === "daily";
