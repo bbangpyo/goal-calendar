@@ -338,7 +338,7 @@ ul.list .empty { background: none; }
   <div class="side">
     <section class="pane active" data-pane="today" aria-label="목표">
       <div class="card ev-card" id="upCard" hidden>
-        <div class="panel-head"><div><h2>다가오는 일정</h2><div class="sub">지난 일정과 7일 안의 일정</div></div></div>
+        <div class="panel-head"><div><h2>다가오는 일정</h2><div class="sub">매달·매년 반복하는 일간 목표 중 지난 것과 7일 안의 것</div></div></div>
         <ul class="list" id="upList"></ul>
       </div>
 
@@ -352,20 +352,11 @@ ul.list .empty { background: none; }
       </div>
 
       <div class="card" id="todoCard">
-        <div class="panel-head"><div><h2 id="todoTitle">일간 목표</h2><div class="sub">그날만 할 일 · 달성률에는 들어가지 않아요</div></div></div>
+        <div class="panel-head"><div><h2 id="todoTitle">일간 목표</h2><div class="sub">그날 할 일 · 매달·매년 반복도 돼요 · 달성률에는 들어가지 않아요</div></div></div>
         <ul class="list" id="todoList"></ul>
         <button class="carry" id="dayCarry" hidden></button>
         <form class="add" id="dayAdd">
-          <input id="dayInput" placeholder="이날만 할 일 추가" autocomplete="off" enterkeyhint="done" aria-label="이날만 할 일">
-          <button class="primary" type="submit">추가</button>
-        </form>
-      </div>
-
-      <div class="card ev-card" id="evCard">
-        <div class="panel-head"><div><h2 id="evTitle">일정</h2><div class="sub">마감일·예매·납부처럼 그날 할 일. 달성률에는 들어가지 않아요</div></div></div>
-        <ul class="list" id="evList"></ul>
-        <form class="add" id="evAdd">
-          <input id="evInput" placeholder="예: 월세 내기" autocomplete="off" enterkeyhint="done" aria-label="일정 이름">
+          <input id="dayInput" placeholder="예: 월세 내기" autocomplete="off" enterkeyhint="done" aria-label="일간 목표">
           <select id="evRep" aria-label="반복"></select>
           <button class="primary" type="submit">추가</button>
         </form>
@@ -413,7 +404,7 @@ ul.list .empty { background: none; }
         <div id="recList"></div>
         <h3>주간 반복 목표</h3>
         <div id="wrecList"></div>
-        <h3>반복 일정</h3>
+        <h3>매달·매년 일간 목표</h3>
         <div id="srecList"></div>
         <p class="note">바꾸거나 지워도 오늘(주간 목표는 이번 주)부터 적용돼요. 지난 기록과 달성률은 그대로 남아요.</p>
       </div>
@@ -870,7 +861,11 @@ ul.list .empty { background: none; }
       S.settings.recurring.some((g) => !g.deleted) ? "이날은 정해진 반복 목표가 없어요."
         : "반복 설정 탭에서 목표를 추가하면 정한 요일마다 여기에 자동으로 들어가요." })]));
     $("todoTitle").textContent = ds === t ? "오늘 일간 목표" : `${md(ds)} 일간 목표`;
-    const todos = extraItems(ds).map((it) => itemRow(it, ds, "", () => { const d = day(ds); d.extra = d.extra.filter((e) => e.id !== it.id); save(); }));
+    const todos = [...evItems(ds), ...extraItems(ds)].map((it) => itemRow(it, ds, "", () => {
+      const d = day(ds);
+      if (it.kind === "ev") d.events = d.events.filter((e) => e.id !== it.id); else d.extra = d.extra.filter((e) => e.id !== it.id);
+      save();
+    }));
     $("todoList").replaceChildren(...(todos.length ? todos : [h("li", { class: "empty", text: "이날만 할 일을 아래에 적어 보세요." })]));
 
     const have = new Set((peekDay(ds)?.extra || []).map((x) => x.title));
@@ -887,12 +882,6 @@ ul.list .empty { background: none; }
   }
   function renderEvents() {
     const ds = S.sel, t = today();
-    $("evTitle").textContent = ds === t ? "오늘 일정" : `${md(ds)} 일정`;
-    const items = evItems(ds);
-    $("evList").replaceChildren(...(items.length ? items.map((it) => {
-      const li = itemRow(it, ds, "", () => { const d = day(ds); d.events = d.events.filter((e) => e.id !== it.id); save(); });
-      return li;
-    }) : [h("li", { class: "empty", text: "이날 일정이 없어요." })]));
     const d = parse(ds), dd = d.getDate();
     const keep = $("evRep").value || "";
     $("evRep").replaceChildren(
@@ -960,7 +949,7 @@ ul.list .empty { background: none; }
         h("div", { style: "display: grid; min-width: 0;" }, titleNode("srec", g.id, "set", g.title, true),
           h("span", { class: "sub num", text: g.rep === "m" ? `매달 ${g.day}일` : `매년 ${g.month}월 ${g.day}일` })),
         delBtn("s" + g.id, () => deleteSched(g), g.title + " 지우기"))
-    ) : [h("div", { class: "empty", text: "아직 없어요. 목표 탭의 일정에서 '매달'이나 '매년'을 골라 추가해 보세요." })]));
+    ) : [h("div", { class: "empty", text: "아직 없어요. 목표 탭의 일간 목표에서 '매달'이나 '매년'을 골라 추가해 보세요." })]));
 
     const weekly = S.newKind === "weekly";
     $("kindDaily").setAttribute("aria-pressed", String(!weekly));
@@ -1041,13 +1030,9 @@ ul.list .empty { background: none; }
   }));
   $("dayAdd").addEventListener("submit", (e) => {
     e.preventDefault(); const inp = $("dayInput"); const v = inp.value.trim(); if (!v) return;
-    day(S.sel).extra.push({ id: newId(), title: v, done: false }); inp.value = ""; save();
-  });
-  $("evAdd").addEventListener("submit", (e) => {
-    e.preventDefault(); const inp = $("evInput"); const v = inp.value.trim(); if (!v) return;
     const rep = $("evRep").value, d = parse(S.sel);
     if (rep) S.settings.schedules.push({ id: newId(), title: v, from: S.sel, deleted: null, rep, day: d.getDate(), month: d.getMonth() + 1 });
-    else day(S.sel).events.push({ id: newId(), title: v, done: false });
+    else day(S.sel).extra.push({ id: newId(), title: v, done: false });
     inp.value = ""; $("evRep").value = ""; save();
     if (rep) toast(rep === "m" ? `매달 ${d.getDate()}일에 넣었어요` : `매년 ${d.getMonth() + 1}월 ${d.getDate()}일에 넣었어요`);
   });
