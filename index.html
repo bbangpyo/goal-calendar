@@ -645,7 +645,7 @@ ul.list .empty { background: none; }
   });
   const month = (mk) => S.months[mk] || (S.months[mk] = { days: {}, weeks: {} });
   const peekDay = (ds) => S.months[mKey(ds)]?.days?.[ds];
-  function day(ds) { const m = month(mKey(ds)); m.days ||= {}; const d = m.days[ds] || (m.days[ds] = {}); d.done ||= {}; d.extra ||= []; d.sdone ||= {}; d.events ||= []; return d; }
+  function day(ds) { const m = month(mKey(ds)); m.days ||= {}; const d = m.days[ds] || (m.days[ds] = {}); d.done ||= {}; d.extra ||= []; d.sdone ||= {}; d.sskip ||= {}; d.events ||= []; return d; }
   const peekWeek = (mon) => S.months[mKey(mon)]?.weeks?.[mon];
   function week(mon) { const m = month(mKey(mon)); m.weeks ||= {}; const w = m.weeks[mon] || (m.weeks[mon] = {}); w.items ||= []; w.done ||= {}; return w; }
 
@@ -725,7 +725,7 @@ ul.list .empty { background: none; }
   // schedules: one-off events live on their day; repeating ones (monthly / yearly) are rules in settings
   const lastDay = (ds) => { const d = parse(ds); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
   function sApplies(g, ds) {
-    if (ds < g.from || g.deleted) return false; // a deleted repeating to-do disappears from every date
+    if (ds < g.from || (g.deleted && ds >= g.deleted)) return false;
     const d = parse(ds), dd = Math.min(g.day, lastDay(ds)); // the 31st falls on the last day of shorter months
     if (d.getDate() !== dd) return false;
     return g.rep === "m" || (g.rep === "y" && d.getMonth() + 1 === g.month);
@@ -733,7 +733,7 @@ ul.list .empty { background: none; }
   function evItems(ds) {
     const d = peekDay(ds); const done = d?.sdone || {};
     return [
-      ...S.settings.schedules.filter((g) => sApplies(g, ds)).map((g) => ({ kind: "srec", id: g.id, title: g.title, done: !!done[g.id], rep: g.rep })),
+      ...S.settings.schedules.filter((g) => sApplies(g, ds) && !d?.sskip?.[g.id]).map((g) => ({ kind: "srec", id: g.id, title: g.title, done: !!done[g.id], rep: g.rep })),
       ...(d?.events || []).map((x) => ({ kind: "ev", id: x.id, title: x.title, done: !!x.done })),
     ];
   }
@@ -810,7 +810,7 @@ ul.list .empty { background: none; }
   }
   function deleteSched(g) {
     const t = today();
-    S.settings.schedules = S.settings.schedules.filter((x) => x.id !== g.id);
+    if (g.from >= t) S.settings.schedules = S.settings.schedules.filter((x) => x.id !== g.id); else g.deleted = t;
     save();
   }
   function commitEdit() {
@@ -864,8 +864,10 @@ ul.list .empty { background: none; }
     cb.checked = it.done;
     cb.addEventListener("change", () => toggle(it.kind, key, it.id));
     const recurring = ["rec", "wrec", "srec", "mrec", "yrec"].includes(it.kind);
-    const tail = compact ? (recurring ? h("span", { class: "tag", text: repLabel(it) || "반복" }) : null)
-      : recurring ? h("span", { class: "tag", text: repLabel(it) || "반복" }) : delBtn("x" + key + it.id, onDelete, "지우기");
+    const tag = recurring ? h("span", { class: "tag", text: repLabel(it) || "반복" }) : null;
+    const tail = compact ? tag
+      : it.kind === "srec" && onDelete ? [tag, delBtn("x" + key + it.id, onDelete, "이날만 지우기")]
+      : recurring ? tag : delBtn("x" + key + it.id, onDelete, "지우기");
     return h("li", { class: "item " + cls + (it.done ? " done" : "") },
       h("label", { class: "ckwrap" }, cb),
       titleNode(it.kind, it.id, key, it.title, !recurring && !compact && S.tab === "edit"),
@@ -1005,7 +1007,9 @@ ul.list .empty { background: none; }
     $("todoTitle").textContent = ds === t ? "오늘 할 일" : `${md(ds)} 할 일`;
     const todos = [...evItems(ds), ...extraItems(ds)].map((it) => itemRow(it, ds, "", () => {
       const d = day(ds);
-      if (it.kind === "ev") d.events = d.events.filter((e) => e.id !== it.id); else d.extra = d.extra.filter((e) => e.id !== it.id);
+      if (it.kind === "ev") d.events = d.events.filter((e) => e.id !== it.id);
+      else if (it.kind === "srec") { d.sskip[it.id] = true; delete d.sdone[it.id]; } // only this date; the monthly / yearly rule stays
+      else d.extra = d.extra.filter((e) => e.id !== it.id);
       save();
     }));
     $("todoList").replaceChildren(...(todos.length ? todos : [h("li", { class: "empty", text: "이날 할 일이 없어요." })]));

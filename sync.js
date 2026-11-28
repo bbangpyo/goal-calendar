@@ -38,6 +38,7 @@ export function flatten(state) {
       for (const id of Object.keys(d.done || {})) if (d.done[id]) out.set([mk, "days", key, "done", id].join(SEP), "true");
       putList(out, [mk, "days", key, "extra"], d.extra || []);
       for (const id of Object.keys(d.sdone || {})) if (d.sdone[id]) out.set([mk, "days", key, "sdone", id].join(SEP), "true");
+      for (const id of Object.keys(d.sskip || {})) if (d.sskip[id]) out.set([mk, "days", key, "sskip", id].join(SEP), "true");
       putList(out, [mk, "days", key, "events"], d.events || []);
     }
     for (const f of ["month", "year"]) {
@@ -76,7 +77,7 @@ export function fromDocs(docs) {
   for (const [mk, m] of Object.entries(docs)) {
     if (!/^\d{4}-\d{2}$/.test(mk)) continue;
     const month = (state.months[mk] = { days: {}, weeks: {} });
-    for (const [k, d] of Object.entries(isObj(m.days) ? m.days : {})) month.days[k] = { done: getDone(d.done), extra: getList(d.extra), sdone: getDone(d.sdone), events: getList(d.events) };
+    for (const [k, d] of Object.entries(isObj(m.days) ? m.days : {})) month.days[k] = { done: getDone(d.done), extra: getList(d.extra), sdone: getDone(d.sdone), sskip: getDone(d.sskip), events: getList(d.events) };
     for (const f of ["month", "year"]) if (isObj(m[f])) month[f] = { done: getDone(m[f].done), items: getList(m[f].items) };
     for (const [k, w] of Object.entries(isObj(m.weeks) ? m.weeks : {})) month.weeks[k] = { done: getDone(w.done), items: getList(w.items) };
   }
