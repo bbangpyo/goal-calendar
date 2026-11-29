@@ -33,6 +33,8 @@ export function flatten(state) {
   putList(out, ["settings", "schedules"], state.settings.schedules || []);
   putList(out, ["settings", "monthly"], state.settings.monthly || []);
   putList(out, ["settings", "yearly"], state.settings.yearly || []);
+  putList(out, ["settings", "appts"], state.settings.appts || []);
+  putList(out, ["settings", "mnotes"], state.settings.mnotes || []);
   for (const [mk, m] of Object.entries(state.months)) {
     for (const [key, d] of Object.entries(m.days || {})) {
       for (const id of Object.keys(d.done || {})) if (d.done[id]) out.set([mk, "days", key, "done", id].join(SEP), "true");
@@ -40,6 +42,8 @@ export function flatten(state) {
       for (const id of Object.keys(d.sdone || {})) if (d.sdone[id]) out.set([mk, "days", key, "sdone", id].join(SEP), "true");
       for (const id of Object.keys(d.sskip || {})) if (d.sskip[id]) out.set([mk, "days", key, "sskip", id].join(SEP), "true");
       putList(out, [mk, "days", key, "events"], d.events || []);
+      putList(out, [mk, "days", key, "appts"], d.appts || []);
+      for (const id of Object.keys(d.askip || {})) if (d.askip[id]) out.set([mk, "days", key, "askip", id].join(SEP), "true");
     }
     for (const f of ["month", "year"]) {
       const p = m[f]; if (!p) continue;
@@ -70,6 +74,8 @@ export function fromDocs(docs) {
       weekly: getList(st.weekly).filter((g) => typeof g.created === "string"),
       monthly: getList(st.monthly).filter((g) => typeof g.created === "string"),
       yearly: getList(st.yearly).filter((g) => typeof g.created === "string"),
+      appts: getList(st.appts).filter((g) => typeof g.from === "string" && ["w", "m", "y"].includes(g.rep)),
+      mnotes: getList(st.mnotes).filter((n) => typeof n.month === "number"),
       schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (g.rep === "m" || g.rep === "y") && typeof g.day === "number"),
     },
     months: {},
@@ -77,7 +83,7 @@ export function fromDocs(docs) {
   for (const [mk, m] of Object.entries(docs)) {
     if (!/^\d{4}-\d{2}$/.test(mk)) continue;
     const month = (state.months[mk] = { days: {}, weeks: {} });
-    for (const [k, d] of Object.entries(isObj(m.days) ? m.days : {})) month.days[k] = { done: getDone(d.done), extra: getList(d.extra), sdone: getDone(d.sdone), sskip: getDone(d.sskip), events: getList(d.events) };
+    for (const [k, d] of Object.entries(isObj(m.days) ? m.days : {})) month.days[k] = { done: getDone(d.done), extra: getList(d.extra), sdone: getDone(d.sdone), sskip: getDone(d.sskip), events: getList(d.events), appts: getList(d.appts), askip: getDone(d.askip) };
     for (const f of ["month", "year"]) if (isObj(m[f])) month[f] = { done: getDone(m[f].done), items: getList(m[f].items) };
     for (const [k, w] of Object.entries(isObj(m.weeks) ? m.weeks : {})) month.weeks[k] = { done: getDone(w.done), items: getList(w.items) };
   }
@@ -207,7 +213,7 @@ async function onUser(u) {
       return;
     }
     GC.meta = null;
-    GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [] }, months: {} });
+    GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [] }, months: {} });
   }
   user = u;
   base = new Map(Object.entries((saved && saved.uid === u.uid && saved.base) || {}));
@@ -298,7 +304,7 @@ if (firebaseConfig) {
       if (!ready || inflight || unsent().size) { error = "아직 올리지 못한 기록이 있어서 로그아웃하지 않았어요. 인터넷 연결을 확인해 주세요."; paint(); return; }
       stop?.(); stop = null; user = null;
       GC.meta = null;
-      GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [] }, months: {} });
+      GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [] }, months: {} });
       await fb.A.signOut(fb.auth);
       GC.toast("로그아웃했어요. 기록은 계정에 남아 있어요");
     } finally { $("logoutBtn").disabled = false; paint(); }
