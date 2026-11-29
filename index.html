@@ -187,7 +187,7 @@ h3.sep { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line);
 .mode-day .lab .lk { width: 11px; height: 11px; margin-top: 1px; }
 .wlabs .lab .lt { white-space: nowrap; display: block; text-overflow: ellipsis; }
 .lab.ev .lt { color: var(--week); }
-.lab.done { background: none; }
+.lab.done { opacity: .75; }
 .lab.done .lt { color: var(--muted); text-decoration: line-through; }
 .lab.done .lk { background: var(--done); border-color: var(--done); }
 .lab.done .lk::after { content: ""; width: 5px; height: 3px; border-left: 1.5px solid var(--on-done); border-bottom: 1.5px solid var(--on-done); transform: translateY(-.5px) rotate(-45deg); }
@@ -380,12 +380,12 @@ ul.list .empty { background: none; }
 #todoCard .ck:checked, #upCard .ck:checked { background: var(--todo); border-color: var(--todo); }
 #todoCard .tag, #upCard .tag { color: var(--todo); border-color: color-mix(in srgb, var(--todo) 35%, transparent); }
 .ev { background: var(--todo-bg) !important; color: var(--todo) !important; }
-.ev.done { background: none !important; color: var(--muted) !important; }
+.ev.done { color: var(--muted) !important; opacity: .75; }
 .ev.late { color: var(--warn) !important; }
 .ev.more { background: none !important; color: var(--muted) !important; }
 .lab.todo { background: var(--todo-bg); }
 .lab.todo .lt { color: var(--todo); }
-.lab.todo.done { background: none; }
+
 .lab.todo.done .lt { color: var(--muted); }
 .lab.todo.done .lk { background: var(--todo); border-color: var(--todo); }
 
