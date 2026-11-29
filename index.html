@@ -28,10 +28,10 @@
   --done: #111111;
   --on-done: #FFFFFF;
   --track: #EAEAEA;
-  --week: #7C3AED;      /* 목표(주간·월간·연간) = 보라 */
-  --week-bg: #F3EEFE;
-  --rec: #15803D;       /* 반복 목표 = 초록 */
-  --rec-bg: #EAF6EE;
+  --week: #15803D;      /* 목표(주간·월간·연간) = 초록 */
+  --week-bg: #EAF6EE;
+  --rec: #111111;       /* 반복 목표 = 검정 */
+  --rec-bg: #F2F2F4;
   --warn: #E5484D;
   --today: #E5484D;
   --on-today: #FFFFFF;
@@ -46,7 +46,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #121212; --surface: #121212; --sunken: #1E1E1E; --ink: #F2F2F2; --muted: #7E7E7E; --line: #262626; --line-strong: #4A4A4A;
-    --done: #F2F2F2; --on-done: #121212; --track: #2E2E2E; --week: #B794F6; --week-bg: #241C35; --rec: #4ADE80; --rec-bg: #15261B; --warn: #FF6B5E;
+    --done: #F2F2F2; --on-done: #121212; --track: #2E2E2E; --week: #4ADE80; --week-bg: #15261B; --rec: #F2F2F2; --rec-bg: #1F1F1F; --warn: #FF6B5E;
     --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; --todo: #6EA8FE; --todo-bg: #16233A; color-scheme: dark;
   }
 }
@@ -306,7 +306,7 @@ ul.list .empty { background: none; }
 #todoCard .item, #upCard .item { background: var(--todo-bg); }
 #todoCard .item .t, #upCard .item .t, #srecList .rec .t { color: var(--todo); }
 #todoCard .item.done .t, #upCard .item.done .t { color: color-mix(in srgb, var(--todo) 45%, var(--muted)); }
-/* 반복 목표 = 초록, 목표(주·월·연) = 보라 */
+/* 반복 목표 = 검정, 목표(주·월·연) = 초록 */
 #dayCard h2, #recCard > h2 { color: var(--rec); }
 #dayCard .item { background: var(--rec-bg); }
 #dayCard .item .t { color: var(--rec); }
