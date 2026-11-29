@@ -300,6 +300,31 @@ ul.list .empty { background: none; }
 /* 할 일: 파란 제목, 파란 줄 바탕, 파란 체크 */
 #todoCard h2, #upCard h2, #srecTitle { color: var(--todo); }
 #todoCard .item, #upCard .item { background: var(--todo-bg); }
+#todoCard .item .t, #upCard .item .t, #srecList .rec .t { color: var(--todo); }
+#todoCard .item.done .t, #upCard .item.done .t { color: color-mix(in srgb, var(--todo) 45%, var(--muted)); }
+/* ---------- 추가·편집 탭 ---------- */
+#main[data-tab="edit"] .card { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+#main[data-tab="edit"] .side .card + .card, #main[data-tab="edit"] #cards .card { border-top: 1px solid var(--line); padding-top: 16px; }
+#main[data-tab="edit"] #cards { gap: 12px; }
+#main[data-tab="edit"] #editSlot { gap: 12px; }
+#main[data-tab="edit"] #dayCard, #main[data-tab="edit"] #upCard { display: none; }
+#main:not([data-sec="todo"]) #todoCard, #main:not([data-sec="todo"]) #srecCard { display: none; }
+#main[data-tab="edit"]:not([data-sec="goal"]) #weekCard, #main[data-tab="edit"]:not([data-sec="goal"]) #mCard,
+#main[data-tab="edit"]:not([data-sec="goal"]) #yCard { display: none; }
+#main:not([data-sec="rec"]) #recCard { display: none; }
+#main[data-tab="view"] #todoCard { display: block !important; }
+#main[data-tab="edit"] #todoCard { border-color: color-mix(in srgb, var(--todo) 40%, transparent); }
+#main[data-tab="edit"] #srecCard { border-color: color-mix(in srgb, var(--todo) 25%, transparent); }
+.edit-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--sunken); padding: 4px; border-radius: 14px; }
+.edit-seg button { border: 0; background: none; border-radius: 11px; padding: 8px 4px; display: grid; gap: 1px; color: var(--muted); }
+.edit-seg button b { font-size: .95rem; }
+.edit-seg button span { font-size: .64rem; line-height: 1.25; }
+.edit-seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.edit-seg button[data-sec="todo"][aria-selected="true"] b { color: var(--todo); }
+.mini-grid i { background: var(--todo) !important; }
+.mini-grid i.none { background: transparent !important; }
+#main[data-tab="edit"] .mini { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 50px); z-index: 5; background: var(--surface); }
+@media (max-width: 919px) { #main[data-tab="edit"] .mini { position: static; } }
 #todoCard .ck:checked, #upCard .ck:checked { background: var(--todo); border-color: var(--todo); }
 #todoCard .tag, #upCard .tag { color: var(--todo); border-color: color-mix(in srgb, var(--todo) 35%, transparent); }
 .ev { background: var(--todo-bg) !important; color: var(--todo) !important; }
@@ -475,7 +500,7 @@ ul.list .empty { background: none; }
 
   <!-- 추가·편집 탭: 목표와 할 일을 추가하고 고치고 지움 -->
   <section class="pane" data-pane="edit" aria-label="추가·편집">
-    <div class="side" id="editSlot">
+    <div class="side edit-left">
       <div class="card mini">
         <div class="mini-head">
           <button class="arrow" id="prevMini" type="button" aria-label="이전 달">‹</button>
@@ -485,11 +510,16 @@ ul.list .empty { background: none; }
         </div>
         <div class="mini-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
         <div class="mini-grid" id="miniGrid"></div>
-        <div class="mini-sel">고른 날: <b id="editDate" class="num"></b> · 점 = 할 일 있음</div>
+        <div class="mini-sel">고른 날: <b id="editDate" class="num"></b> · 파란 점 = 할 일 있음</div>
+      </div>
+      <div class="edit-seg" role="tablist" aria-label="편집할 것">
+        <button type="button" role="tab" data-sec="todo"><b>할 일</b><span>그날·매달·매년</span></button>
+        <button type="button" role="tab" data-sec="goal"><b>목표</b><span>이번 주·달·해</span></button>
+        <button type="button" role="tab" data-sec="rec"><b>반복 목표</b><span>요일·매주·매달·매년</span></button>
       </div>
     </div>
-    <div class="side">
-      <div class="card">
+    <div class="side" id="editSlot">
+      <div class="card" id="recCard">
         <h2>반복 목표 설정</h2>
         <div class="sub">한 번 정해 두면 매일 다시 적지 않아도 자동으로 들어가요</div>
         <form class="newrec" id="recAdd">
@@ -524,7 +554,7 @@ ul.list .empty { background: none; }
         <p class="note">바꾸거나 지워도 오늘(주간·월간·연간 목표는 이번 주·달·해)부터 적용돼요. 지난 기록과 달성률은 그대로 남아요.</p>
       </div>
 
-      <div class="card">
+      <div class="card" id="srecCard">
         <h2 id="srecTitle">매달·매년 할 일</h2>
         <div class="sub">월세·공과금처럼 정한 날마다 돌아오는 할 일이에요. 달성률에는 안 들어가요. 추가는 이 탭의 할 일 칸에서 '매달'·'매년'을 고르면 돼요.</div>
         <div id="srecList" style="margin-top: 8px;"></div>
@@ -641,6 +671,7 @@ ul.list .empty { background: none; }
     view: mKey(today()),
     sel: today(),
     tab: "view",
+    sec: "todo",   // which part of the edit tab is open: todo / goal / rec
     editing: null,
     confirm: null,
     pop: null,
@@ -1195,7 +1226,9 @@ ul.list .empty { background: none; }
     $("main").dataset.tab = S.tab;
     // the goal cards live in whichever tab is open
     const slot = $(S.tab === "edit" ? "editSlot" : "viewSlot");
-    if ($("cards").parentElement !== slot) slot.append($("cards"));
+    if ($("cards").parentElement !== slot) slot.prepend($("cards"));
+    $("main").dataset.sec = S.sec;
+    document.querySelectorAll(".edit-seg button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sec === S.sec)));
     const d = parse(S.sel);
     $("editDate").textContent = `${md(S.sel)} ${DOW[d.getDay()]}요일` + (S.sel === today() ? " · 오늘" : "");
     if (S.tab === "edit") renderMini();
@@ -1216,6 +1249,7 @@ ul.list .empty { background: none; }
   }
 
   // ---------- static controls ----------
+  document.querySelectorAll(".edit-seg button").forEach((b) => b.addEventListener("click", () => { S.sec = b.dataset.sec; S.editing = null; render(); }));
   $("prevMini").onclick = () => { S.mini = addMonths(S.mini || mKey(S.sel), -1); renderMini(); };
   $("nextMini").onclick = () => { S.mini = addMonths(S.mini || mKey(S.sel), 1); renderMini(); };
   $("editToday").onclick = () => { S.mini = mKey(today()); select(today(), false); };
