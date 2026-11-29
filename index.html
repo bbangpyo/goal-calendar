@@ -327,6 +327,18 @@ ul.list .empty { background: none; }
 #main[data-tab="edit"] #recCard { border-color: color-mix(in srgb, var(--rec) 30%, transparent); }
 /* day-mode labels of repeating goals in the calendar */
 .lab.done:not(.todo) .lk { background: var(--rec); border-color: var(--rec); }
+/* 고른 날 한눈에 보기 (넓은 화면의 편집 탭 왼쪽) */
+.glance { display: none; }
+@media (min-width: 920px) { #main[data-tab="edit"] .glance { display: block; } }
+.glance h2 { font-size: 1rem; margin-bottom: 8px; }
+.grow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; width: 100%; border: 0; background: var(--row);
+  border-radius: 12px; padding: 10px 12px; margin-top: 6px; text-align: left; }
+.grow:hover { filter: brightness(.97); }
+.grow b { font-size: .95rem; }
+.grow .v { font-size: 1.05rem; font-weight: 800; }
+.grow .gt { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.grow .gt i { display: block; height: 100%; border-radius: 3px; transition: width .6s ease; }
+.grow .s { grid-column: 1 / -1; font-size: .75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* ---------- 추가·편집 탭 ---------- */
 #main[data-tab="edit"] .card { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
 #main[data-tab="edit"] .side .card + .card, #main[data-tab="edit"] #cards .card { border-top: 1px solid var(--line); padding-top: 16px; }
@@ -541,6 +553,10 @@ ul.list .empty { background: none; }
         <button type="button" role="tab" data-sec="todo"><b>할 일</b><span>그날·매달·매년</span></button>
         <button type="button" role="tab" data-sec="goal"><b>목표</b><span>이번 주·달·해</span></button>
         <button type="button" role="tab" data-sec="rec"><b>반복 목표</b><span>요일·매주·매달·매년</span></button>
+      </div>
+      <div class="card glance" id="glance">
+        <h2 id="glanceTitle">한눈에 보기</h2>
+        <div id="glanceRows"></div>
       </div>
     </div>
     <div class="side" id="editSlot">
@@ -1246,6 +1262,27 @@ ul.list .empty { background: none; }
     }
     $("miniGrid").replaceChildren(...cells);
   }
+  function renderGlance() {
+    const ds = S.sel, t = today();
+    $("glanceTitle").textContent = `${md(ds)} 한눈에 보기`;
+    const rec = recItems(ds), todo = [...evItems(ds), ...extraItems(ds)];
+    const mon = mondayOf(ds), mk = pKey("m", ds), yk = pKey("y", ds);
+    const row = (label, color, items, sec, showPct) => {
+      const done = items.filter((i) => i.done).length, p = items.length ? Math.round(done * 100 / items.length) : null;
+      const left = items.filter((i) => !i.done).map((i) => i.title);
+      return h("button", { type: "button", class: "grow", onclick: () => { S.sec = sec; render(); } },
+        h("b", { text: label, style: `color: ${color}` }),
+        h("span", { class: "v num", style: `color: ${color}`, text: showPct ? (p == null ? "–" : p + "%") : `${done}/${items.length}` }),
+        h("span", { class: "gt" }, h("i", { style: `width: ${p || 0}%; background: ${color}` })),
+        h("span", { class: "s", text: !items.length ? "없음" : left.length ? "남은 것: " + left.join(", ") : "모두 끝냈어요" }));
+    };
+    $("glanceRows").replaceChildren(
+      row(ds === t ? "오늘 반복 목표" : "반복 목표", "var(--rec)", rec, "rec", true),
+      row("할 일", "var(--todo)", todo, "todo", false),
+      row("주간 목표", "var(--week)", weekItems(mon), "goal", true),
+      row(`${Number(mk.slice(5))}월 목표`, "var(--week)", perItems("m", mk), "goal", true),
+      row(`${yk}년 목표`, "var(--week)", perItems("y", yk), "goal", true));
+  }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
     $("main").dataset.tab = S.tab;
@@ -1256,7 +1293,7 @@ ul.list .empty { background: none; }
     document.querySelectorAll(".edit-seg button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sec === S.sec)));
     const d = parse(S.sel);
     $("editDate").textContent = `${md(S.sel)} ${DOW[d.getDay()]}요일` + (S.sel === today() ? " · 오늘" : "");
-    if (S.tab === "edit") renderMini();
+    if (S.tab === "edit") { renderMini(); renderGlance(); }
     document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
   }
   function render() {
