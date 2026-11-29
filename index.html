@@ -339,6 +339,21 @@ ul.list .empty { background: none; }
 .grow .gt { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .grow .gt i { display: block; height: 100%; border-radius: 3px; transition: width .6s ease; }
 .grow .s { grid-column: 1 / -1; font-size: .75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 넓은 화면: 캘린더 탭의 달력을 크게, 라벨은 한 줄 */
+@media (min-width: 920px) {
+  .layout, header.top .in { max-width: 1480px !important; }
+  .pane[data-pane="view"] { grid-template-columns: minmax(0, 2.2fr) minmax(320px, 1fr); }
+  .pane[data-pane="view"] .cell { min-height: 96px; padding: 8px 0 6px; }
+  .pane[data-pane="view"] .mode-day .cell { min-height: 110px; }
+  .pane[data-pane="view"] .labs { padding: 0 4px; gap: 3px; }
+  .pane[data-pane="view"] .lab { font-size: .78rem; padding: 2px 5px; gap: 4px; align-items: center; }
+  .pane[data-pane="view"] .mode-day .lab .lk, .pane[data-pane="view"] .lab .lk { width: 14px; height: 14px; margin-top: 0; }
+  .pane[data-pane="view"] .lab .lt { display: block; white-space: nowrap; text-overflow: ellipsis; -webkit-line-clamp: unset; word-break: normal; }
+  .pane[data-pane="view"] .ev { font-size: .76rem; padding: 1px 5px; }
+  .pane[data-pane="view"] .evs { padding: 0 4px; }
+  .pane[data-pane="view"] .cell .d { font-size: 1rem; width: 28px; height: 28px; }
+  .pane[data-pane="view"] .rg { width: 24px; height: 24px; -webkit-mask: radial-gradient(circle, transparent 7.5px, #000 8.5px); mask: radial-gradient(circle, transparent 7.5px, #000 8.5px); }
+}
 /* ---------- 추가·편집 탭 ---------- */
 #main[data-tab="edit"] .card { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
 #main[data-tab="edit"] .side .card + .card, #main[data-tab="edit"] #cards .card { border-top: 1px solid var(--line); padding-top: 16px; }
