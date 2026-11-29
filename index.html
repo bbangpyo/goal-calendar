@@ -28,7 +28,10 @@
   --done: #111111;
   --on-done: #FFFFFF;
   --track: #EAEAEA;
-  --week: #E5484D;
+  --week: #7C3AED;      /* 목표(주간·월간·연간) = 보라 */
+  --week-bg: #F3EEFE;
+  --rec: #15803D;       /* 반복 목표 = 초록 */
+  --rec-bg: #EAF6EE;
   --warn: #E5484D;
   --today: #E5484D;
   --on-today: #FFFFFF;
@@ -43,7 +46,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #121212; --surface: #121212; --sunken: #1E1E1E; --ink: #F2F2F2; --muted: #7E7E7E; --line: #262626; --line-strong: #4A4A4A;
-    --done: #F2F2F2; --on-done: #121212; --track: #2E2E2E; --week: #FF6B5E; --warn: #FF6B5E;
+    --done: #F2F2F2; --on-done: #121212; --track: #2E2E2E; --week: #B794F6; --week-bg: #241C35; --rec: #4ADE80; --rec-bg: #15261B; --warn: #FF6B5E;
     --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; --todo: #6EA8FE; --todo-bg: #16233A; color-scheme: dark;
   }
 }
@@ -72,7 +75,7 @@ header.top .in {
 header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
 .todaychip { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
 .ring { --p: 0; width: 24px; height: 24px; border-radius: 50%;
-  background: conic-gradient(var(--done) calc(var(--p) * 1%), var(--track) 0);
+  background: conic-gradient(var(--rec) calc(var(--p) * 1%), var(--track) 0);
   -webkit-mask: radial-gradient(circle, transparent 7.5px, #000 8.5px); mask: radial-gradient(circle, transparent 7.5px, #000 8.5px); }
 .todaychip b { color: var(--ink); font-size: 1rem; min-width: 3.2ch; text-align: right; }
 
@@ -108,7 +111,7 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
 .mini-grid button.today span { color: var(--today); font-weight: 800; }
 .mini-grid button.sel { background: var(--ink); color: var(--surface); }
 .mini-grid button.sel.today span { color: inherit; }
-.mini-grid i { width: 4px; height: 4px; border-radius: 50%; background: var(--week); }
+.mini-grid i { width: 4px; height: 4px; border-radius: 50%; background: var(--todo); }
 .mini-grid i.none { background: transparent; }
 .mini-sel { font-size: .8rem; color: var(--muted); margin-top: 6px; text-align: center; }
 .mini-sel b { color: var(--ink); }
@@ -216,7 +219,7 @@ h3.sep { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line);
 .cell .d { font-size: 0.82rem; font-weight: 600; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
 /* completion ring: always a donut; 100% is a closed ring */
 .rg { --p: 0; width: 18px; height: 18px; border-radius: 50%; flex: none;
-  background: conic-gradient(var(--done) calc(var(--p) * 1%), var(--track) 0);
+  background: conic-gradient(var(--rec) calc(var(--p) * 1%), var(--track) 0);
   -webkit-mask: radial-gradient(circle, transparent 5.5px, #000 6.5px); mask: radial-gradient(circle, transparent 5.5px, #000 6.5px); }
 .cnt { font-size: 0.62rem; color: var(--muted); height: 18px; display: grid; place-items: center; }
 /* schedule titles inside a day: at most two short lines, the rest as +N */
@@ -245,7 +248,8 @@ h3.sep { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line);
 /* goal cards */
 .panel-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .big { font-size: 2rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; display: inline-block; }
-.big.day { color: var(--done); }
+.big.day { color: var(--rec); }
+#mCard .big.day, #yCard .big.day { color: var(--week); }
 .big.week { color: var(--week); }
 .gauge { position: relative; height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; margin-bottom: 10px; }
 .gauge > div { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; transition: width .8s cubic-bezier(.22,.8,.3,1); }
@@ -256,8 +260,8 @@ h3.sep { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line);
 .cheer .big { animation: bump .6s cubic-bezier(.3,1.6,.5,1); }
 .cheer .gauge { animation: glow 1.1s ease-out; }
 @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
-@keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--done) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
-.wk-card.cheer .gauge { animation-name: glowb; }
+@keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rec) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.wk-card.cheer .gauge, #mCard.cheer .gauge, #yCard.cheer .gauge { animation-name: glowb; }
 @keyframes glowb { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--week) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 
 ul.list { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -302,6 +306,27 @@ ul.list .empty { background: none; }
 #todoCard .item, #upCard .item { background: var(--todo-bg); }
 #todoCard .item .t, #upCard .item .t, #srecList .rec .t { color: var(--todo); }
 #todoCard .item.done .t, #upCard .item.done .t { color: color-mix(in srgb, var(--todo) 45%, var(--muted)); }
+/* 반복 목표 = 초록, 목표(주·월·연) = 보라 */
+#dayCard h2, #recCard > h2 { color: var(--rec); }
+#dayCard .item { background: var(--rec-bg); }
+#dayCard .item .t { color: var(--rec); }
+#dayCard .ck:checked { background: var(--rec); border-color: var(--rec); }
+#dayCard .item.done .t { color: color-mix(in srgb, var(--rec) 45%, var(--muted)); }
+#weekCard h2, #mCard h2, #yCard h2 { color: var(--week); }
+#weekCard .item, #mCard .item, #yCard .item { background: var(--week-bg); }
+#weekCard .item .t, #mCard .item .t, #yCard .item .t { color: var(--week); }
+#weekCard .ck:checked, #mCard .ck:checked, #yCard .ck:checked { background: var(--week); border-color: var(--week); }
+#weekCard .item.done .t, #mCard .item.done .t, #yCard .item.done .t { color: color-mix(in srgb, var(--week) 45%, var(--muted)); }
+#weekCard .tag, #mCard .tag, #yCard .tag { color: var(--week); border-color: color-mix(in srgb, var(--week) 35%, transparent); }
+#recList .rec .t { color: var(--rec); }
+#recList .chip[aria-pressed="true"], #newDays .chip[aria-pressed="true"] { background: var(--rec); border-color: var(--rec); }
+#wrecList .rec .t, #mrecList .rec .t, #yrecList .rec .t { color: var(--week); }
+.edit-seg button[data-sec="goal"][aria-selected="true"] b { color: var(--week); }
+.edit-seg button[data-sec="rec"][aria-selected="true"] b { color: var(--rec); }
+#main[data-tab="edit"] #weekCard, #main[data-tab="edit"] #mCard, #main[data-tab="edit"] #yCard { border-color: color-mix(in srgb, var(--week) 30%, transparent); }
+#main[data-tab="edit"] #recCard { border-color: color-mix(in srgb, var(--rec) 30%, transparent); }
+/* day-mode labels of repeating goals in the calendar */
+.lab.done:not(.todo) .lk { background: var(--rec); border-color: var(--rec); }
 /* ---------- 추가·편집 탭 ---------- */
 #main[data-tab="edit"] .card { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
 #main[data-tab="edit"] .side .card + .card, #main[data-tab="edit"] #cards .card { border-top: 1px solid var(--line); padding-top: 16px; }
@@ -442,7 +467,7 @@ ul.list .empty { background: none; }
           <div><h2 id="dayTitle"></h2><div class="sub">반복 목표 · 달성률은 이 목표들로 계산해요</div></div>
           <span class="big day num" id="dayPct">–</span>
         </div>
-        <div class="gauge"><div id="dayBar" style="background: var(--done)"></div></div>
+        <div class="gauge"><div id="dayBar" style="background: var(--rec)"></div></div>
         <ul class="list" id="dayList"></ul>
       </div>
 
@@ -475,7 +500,7 @@ ul.list .empty { background: none; }
           <div><h2 id="mTitle"></h2><div class="sub">월간 목표 · 이번 달 안에 끝내면 체크</div></div>
           <span class="big day num" id="mPct">–</span>
         </div>
-        <div class="gauge"><div id="mBar" style="background: var(--done)"></div></div>
+        <div class="gauge"><div id="mBar" style="background: var(--week)"></div></div>
         <ul class="list" id="mList"></ul>
         <form class="add" id="mAdd">
           <input id="mInput" placeholder="이번 달만 할 목표 추가" autocomplete="off" enterkeyhint="done" aria-label="이번 달만 할 목표 추가">
@@ -487,7 +512,7 @@ ul.list .empty { background: none; }
           <div><h2 id="yTitle"></h2><div class="sub">연간 목표 · 올해 안에 끝내면 체크</div></div>
           <span class="big day num" id="yPct">–</span>
         </div>
-        <div class="gauge"><div id="yBar" style="background: var(--done)"></div></div>
+        <div class="gauge"><div id="yBar" style="background: var(--week)"></div></div>
         <ul class="list" id="yList"></ul>
         <form class="add" id="yAdd">
           <input id="yInput" placeholder="올해만 할 목표 추가" autocomplete="off" enterkeyhint="done" aria-label="올해만 할 목표 추가">
