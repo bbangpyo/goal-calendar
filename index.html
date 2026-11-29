@@ -34,6 +34,8 @@
   --on-today: #FFFFFF;
   --sel: #111111;
   --row: #F2F2F4;
+  --todo: #2563EB;       /* 할 일은 파랑, 목표는 검정(주간은 빨강) */
+  --todo-bg: #EEF3FE;
   --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", system-ui, sans-serif;
   --tabbar: 58px;
   color-scheme: light;
@@ -42,7 +44,7 @@
   :root {
     --bg: #121212; --surface: #121212; --sunken: #1E1E1E; --ink: #F2F2F2; --muted: #7E7E7E; --line: #262626; --line-strong: #4A4A4A;
     --done: #F2F2F2; --on-done: #121212; --track: #2E2E2E; --week: #FF6B5E; --warn: #FF6B5E;
-    --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; color-scheme: dark;
+    --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; --todo: #6EA8FE; --todo-bg: #16233A; color-scheme: dark;
   }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -295,7 +297,20 @@ ul.list .empty { background: none; }
 .due.late { color: var(--warn); }
 .item .when { font-size: 0.75rem; color: var(--muted); flex: none; }
 .add select { border: 1px solid var(--line-strong); font-weight: 600; border-radius: 10px; padding: 9px 6px; background: var(--sunken); font-size: 16px; color: var(--ink); max-width: 42%; }
-.ev-card .ck:checked { background: var(--ink); border-color: var(--ink); }
+/* 할 일: 파란 제목, 파란 줄 바탕, 파란 체크 */
+#todoCard h2, #upCard h2, #srecTitle { color: var(--todo); }
+#todoCard .item, #upCard .item { background: var(--todo-bg); }
+#todoCard .ck:checked, #upCard .ck:checked { background: var(--todo); border-color: var(--todo); }
+#todoCard .tag, #upCard .tag { color: var(--todo); border-color: color-mix(in srgb, var(--todo) 35%, transparent); }
+.ev { background: var(--todo-bg) !important; color: var(--todo) !important; }
+.ev.done { background: none !important; color: var(--muted) !important; }
+.ev.late { color: var(--warn) !important; }
+.ev.more { background: none !important; color: var(--muted) !important; }
+.lab.todo { background: var(--todo-bg); }
+.lab.todo .lt { color: var(--todo); }
+.lab.todo.done { background: none; }
+.lab.todo.done .lt { color: var(--muted); }
+.lab.todo.done .lk { background: var(--todo); border-color: var(--todo); }
 
 /* recurring settings */
 .seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
@@ -510,7 +525,7 @@ ul.list .empty { background: none; }
       </div>
 
       <div class="card">
-        <h2>매달·매년 할 일</h2>
+        <h2 id="srecTitle">매달·매년 할 일</h2>
         <div class="sub">월세·공과금처럼 정한 날마다 돌아오는 할 일이에요. 달성률에는 안 들어가요. 추가는 이 탭의 할 일 칸에서 '매달'·'매년'을 고르면 돼요.</div>
         <div id="srecList" style="margin-top: 8px;"></div>
       </div>
@@ -882,7 +897,7 @@ ul.list .empty { background: none; }
   function labs(items, key, cls) {
     const sorted = [...items].sort((a, b) => a.done - b.done);
     return h("span", { class: cls || "labs" }, sorted.map((it) =>
-      h("span", { class: "lab" + (it.done ? " done" : "") + (it.kind === "srec" || it.kind === "ev" ? " ev" : "") },
+      h("span", { class: "lab" + (it.done ? " done" : "") + (["srec", "ev", "extra"].includes(it.kind) ? " todo" : "") },
         h("button", { class: "lk", type: "button", "aria-label": `${it.title} ${it.done ? "완료 취소" : "완료"}`, "aria-pressed": String(it.done),
           onclick: (e) => { e.stopPropagation(); toggle(it.kind, key, it.id); } }),
         h("span", { class: "lt", text: it.title }))));
