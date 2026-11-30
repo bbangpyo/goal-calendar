@@ -390,6 +390,43 @@ ul.list .empty { background: none; }
 .mini-grid .dots { display: flex; gap: 2px; height: 4px; }
 .mini-grid .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--todo); }
 .mini-grid .dots i.a { background: var(--appt) !important; }
+/* ---------- 빠른 추가 창 (날짜 누르면) ---------- */
+.sheet-bg { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35); display: grid; align-items: end; animation: fadein .15s ease-out; }
+.sheet-bg[hidden] { display: none; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.sheet { background: var(--surface); border-radius: 20px 20px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px;
+  max-height: 88vh; overflow: auto; box-shadow: 0 -8px 30px rgba(0,0,0,.18); animation: sheetup .22s cubic-bezier(.22,.8,.3,1); }
+@keyframes sheetup { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (min-width: 920px) { .sheet-bg { align-items: center; justify-items: center; } .sheet { width: 460px; border-radius: 20px; } }
+.sheet-head { display: flex; align-items: center; gap: 8px; }
+.sheet-head b { flex: 1; font-size: 1.1rem; }
+.sheet-head button { border: 0; background: var(--sunken); width: 34px; height: 34px; border-radius: 50%; font-size: 1.1rem; }
+.types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.types button { border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: 9px 2px; font-weight: 700; font-size: .9rem; color: var(--muted); }
+.types button[aria-pressed="true"][data-t="appt"] { border-color: var(--appt); color: var(--appt); background: var(--appt-bg); }
+.types button[aria-pressed="true"][data-t="todo"] { border-color: var(--todo); color: var(--todo); background: var(--todo-bg); }
+.types button[aria-pressed="true"][data-t="goal"] { border-color: var(--week); color: var(--week); background: var(--week-bg); }
+.types button[aria-pressed="true"][data-t="rec"] { border-color: var(--rec); color: var(--rec); background: var(--rec-bg); }
+.types button:disabled { opacity: .35; }
+.sheet .title-in { font-size: 1.1rem; border: 0; border-bottom: 2px solid var(--line); padding: 8px 2px; background: none; color: var(--ink); width: 100%; font-family: inherit; }
+.sheet .title-in:focus { outline: none; border-bottom-color: var(--ink); }
+.sheet .opts { display: grid; gap: 8px; }
+.sheet .opts select, .sheet .opts input, .sheet .opts textarea { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--sunken); font-size: 16px; color: var(--ink); min-width: 0; font-family: inherit; }
+.sheet .opts .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sheet .save { width: 100%; padding: 12px; font-size: 1rem; }
+.sheet .hint { margin: 0; }
+/* 드래그로 여러 날짜 고르기 */
+.cell { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cell.drag { background: color-mix(in srgb, var(--appt) 18%, var(--surface)) !important; }
+/* 기간 일정: 이어진 막대 */
+.row { position: relative; --lanes: 0; }
+.row .cell .d { margin-bottom: calc(var(--lanes) * 17px); }
+.pbars { position: absolute; left: 0; right: 0; top: 34px; pointer-events: none; }
+.pbar { position: absolute; height: 15px; line-height: 15px; font-size: .62rem; font-weight: 700; color: #fff; background: var(--appt);
+  padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 0; }
+.pbar.s { border-top-left-radius: 4px; border-bottom-left-radius: 4px; margin-left: 2px; }
+.pbar.e { border-top-right-radius: 4px; border-bottom-right-radius: 4px; margin-right: 2px; }
+@media (min-width: 920px) { .pane[data-pane="view"] .pbars { top: 40px; } .pbar { font-size: .74rem; height: 16px; line-height: 16px; } }
 /* ---------- 추가·편집 탭 ---------- */
 #main[data-tab="edit"] .card { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
 #main[data-tab="edit"] .side .card + .card, #main[data-tab="edit"] #cards .card { border-top: 1px solid var(--line); padding-top: 16px; }
@@ -729,6 +766,20 @@ ul.list .empty { background: none; }
   <button role="tab" data-tab="settings" aria-selected="false">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
 </nav>
+<div class="sheet-bg" id="sheetBg" hidden>
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><b id="sheetTitle"></b><button type="button" id="sheetClose" aria-label="닫기">✕</button></div>
+    <div class="types" role="group" aria-label="추가할 종류">
+      <button type="button" data-t="appt">일정</button>
+      <button type="button" data-t="todo">할 일</button>
+      <button type="button" data-t="goal">목표</button>
+      <button type="button" data-t="rec">반복 목표</button>
+    </div>
+    <input class="title-in" id="sheetInput" placeholder="제목 추가" autocomplete="off" enterkeyhint="done" aria-label="제목">
+    <div class="opts" id="sheetOpts"></div>
+    <button class="primary save" type="submit">저장</button>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -788,7 +839,7 @@ ul.list .empty { background: none; }
 
   // ---------- state ----------
   const S = {
-    settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [] },
+    settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [] },
     months: {},
     view: mKey(today()),
     sel: today(),
@@ -810,6 +861,7 @@ ul.list .empty { background: none; }
     schedules: Array.isArray(d?.schedules) ? d.schedules : [],
     monthly: Array.isArray(d?.monthly) ? d.monthly : [],
     appts: Array.isArray(d?.appts) ? d.appts : [],
+    periods: Array.isArray(d?.periods) ? d.periods : [],
     mnotes: Array.isArray(d?.mnotes) ? d.mnotes : [],
     yearly: Array.isArray(d?.yearly) ? d.yearly : [],
   });
@@ -918,6 +970,7 @@ ul.list .empty { background: none; }
     const list = [
       ...S.settings.appts.filter((g) => aApplies(g, ds) && !d?.askip?.[g.id]).map((g) => ({ ...g, kind: "arec" })),
       ...(d?.appts || []).map((x) => ({ ...x, kind: "appt" })),
+      ...S.settings.periods.filter((g) => g.start <= ds && ds <= g.end).map((g) => ({ ...g, kind: "per" })),
     ];
     const k = (a) => a.time || "99";
     return list.sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
@@ -1074,8 +1127,9 @@ ul.list .empty { background: none; }
         h("span", { class: "lt", text: it.title }))));
   }
   function addAppts(cell, ds, row) {
-    const aps = apptItems(ds);
-    if (!aps.length) return "";
+    const all = apptItems(ds), aps = all.filter((a) => a.kind !== "per");
+    const per = all.filter((a) => a.kind === "per").map((a) => a.title);
+    if (!aps.length) return per.length ? `, 기간 일정 ${per.join(", ")}` : "";
     row.classList.add("has-ap");
     const show = aps.length > 3 ? aps.slice(0, 2) : aps;
     const box = h("span", { class: "aps" }, show.map((a) => h("span", { class: "ap", title: a.title }, a.time ? h("small", { class: "num", text: a.time }) : null, a.title)));
@@ -1083,6 +1137,25 @@ ul.list .empty { background: none; }
     // appointments sit right under the date, like a calendar app
     cell.insertBefore(box, cell.children[1] || null);
     return `, 일정 ${aps.map((a) => (a.time ? a.time + " " : "") + a.title).join(", ")}`;
+  }
+  // 기간 일정 bars across one week row, stacked in lanes
+  function periodBars(row, sun) {
+    const sat = addDays(sun, 6);
+    const ps = S.settings.periods.filter((g) => g.start <= sat && g.end >= sun)
+      .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : b.end.localeCompare(a.end)));
+    if (!ps.length) return;
+    const lanes = [];
+    const layer = h("div", { class: "pbars", "aria-hidden": "true" });
+    for (const g of ps) {
+      const a = g.start < sun ? sun : g.start, b = g.end > sat ? sat : g.end;
+      const c0 = wd(a), c1 = wd(b);
+      let lane = lanes.findIndex((end) => end < c0);
+      if (lane < 0) { lane = lanes.length; lanes.push(c1); } else lanes[lane] = c1;
+      layer.append(h("div", { class: "pbar" + (g.start >= sun ? " s" : "") + (g.end <= sat ? " e" : ""), text: g.title, title: g.title,
+        style: `left: calc(${c0} / 7 * 100%); width: calc(${c1 - c0 + 1} / 7 * 100% - ${(g.start >= sun ? 2 : 0) + (g.end <= sat ? 2 : 0)}px); top: ${lane * 17}px;` }));
+    }
+    row.style.setProperty("--lanes", lanes.length);
+    row.append(layer);
   }
   function renderNotes() {
     const notes = notesFor(S.view);
@@ -1112,8 +1185,9 @@ ul.list .empty { background: none; }
         if (ds === S.sel) cls.push("sel");
         let label = md(ds);
         // a div, not a button: in daily mode it holds check buttons of its own
-        const cell = h("div", { class: cls.join(" "), role: "button", tabindex: "0", onclick: () => select(ds, true),
-          onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === cell) { e.preventDefault(); select(ds, true); } } },
+        const cell = h("div", { class: cls.join(" "), role: "button", tabindex: "0", "data-ds": ds,
+          onclick: () => { if (drag.justEnded) return; select(ds, true); openSheet(ds, ds); },
+          onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === cell) { e.preventDefault(); select(ds, true); openSheet(ds, ds); } } },
           h("span", { class: "d num", text: parse(ds).getDate() }));
         if (mode === "day") {
           const items = [...extraItems(ds), ...evItems(ds)];
@@ -1163,6 +1237,7 @@ ul.list .empty { background: none; }
       const lbl = h("span", { class: "lbl num" });
       if (wp != null) { const o = { _cur: vis ? (shown.week["l" + mon] ?? wp) : wp }; after.push(() => tween(o, wp, 800, (x) => { lbl.textContent = `주간 ${Math.round(x)}%`; })); if (vis) shown.week["l" + mon] = wp; }
       const wl = mode === "week" ? (weekItems(mon).length ? labs(weekItems(mon), mon, "wlabs") : h("div", { class: "wlabs" }, h("span", { class: "empty", text: "주간 목표 없음" }))) : null;
+      periodBars(row, mon);
       weeks.push(h("div", { class: "week" }, row, wl,
         h("div", { class: "wbar", "aria-label": wp == null ? "주간 목표 없음" : `주간 달성률 ${wp}%` }, h("div", { class: "track" }, fill), lbl)));
     }
@@ -1388,7 +1463,8 @@ ul.list .empty { background: none; }
     $("apptRep").value = keep;
     $("apptList").replaceChildren(...(items.length ? items.flatMap((a) => {
       const meta = [a.time, a.place, a.memo].filter(Boolean).join(" · ");
-      const rep = a.kind === "arec" ? { w: "매주", m: "매달", y: "매년" }[a.rep] : "";
+      const rep = a.kind === "arec" ? { w: "매주", m: "매달", y: "매년" }[a.rep]
+        : a.kind === "per" ? `${Number(a.start.slice(5, 7))}/${Number(a.start.slice(8))}–${Number(a.end.slice(5, 7))}/${Number(a.end.slice(8))}` : "";
       const open = !!(S.apptEdit && S.apptEdit.id === a.id && S.apptEdit.ds === ds);
       const row = h("div", { class: "appt" },
         h("span", { class: "bar" }),
@@ -1397,9 +1473,11 @@ ul.list .empty { background: none; }
         h("span", { class: "side-r" }, rep ? h("span", { class: "tag", text: rep }) : null,
           edit ? delBtn("a" + ds + a.id, () => {
             const dy = day(ds);
-            if (a.kind === "appt") dy.appts = dy.appts.filter((x) => x.id !== a.id); else dy.askip[a.id] = true; // repeating: only this date
+            if (a.kind === "appt") dy.appts = dy.appts.filter((x) => x.id !== a.id);
+            else if (a.kind === "per") S.settings.periods = S.settings.periods.filter((x) => x.id !== a.id); // the whole period
+            else dy.askip[a.id] = true; // repeating: only this date
             save();
-          }, a.kind === "arec" ? "이날만 지우기" : "지우기") : null),
+          }, a.kind === "arec" ? "이날만 지우기" : a.kind === "per" ? "기간 일정 지우기" : "지우기") : null),
         meta ? h("span", { class: "meta num", text: meta }) : null);
       return open ? [row, apptEditor(a, ds)] : [row];
     }) : [h("div", { class: "empty", text: "이날 일정이 없어요." })]));
@@ -1409,7 +1487,8 @@ ul.list .empty { background: none; }
     const f = { title: h("input", { value: a.title, "aria-label": "제목" }), time: h("input", { type: "time", value: a.time || "", "aria-label": "시간" }),
       place: h("input", { value: a.place || "", placeholder: "장소", "aria-label": "장소" }), memo: h("textarea", { placeholder: "메모", "aria-label": "메모" }) };
     f.memo.value = a.memo || "";
-    const target = () => (a.kind === "arec" ? S.settings.appts.find((x) => x.id === a.id) : day(ds).appts.find((x) => x.id === a.id));
+    const target = () => (a.kind === "arec" ? S.settings.appts.find((x) => x.id === a.id)
+      : a.kind === "per" ? S.settings.periods.find((x) => x.id === a.id) : day(ds).appts.find((x) => x.id === a.id));
     return h("form", { class: "appt-form", onsubmit: (e) => {
         e.preventDefault(); const g = target(); if (!g) return;
         const v = f.title.value.trim(); if (v) g.title = v;
@@ -1483,10 +1562,86 @@ ul.list .empty { background: none; }
     const f = $("edit-field");
     if (f && document.activeElement !== f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
   }
+  // ---------- quick add (Google Calendar style) ----------
+  const drag = { on: false, start: null, end: null, timer: 0, justEnded: false, pid: null, x: 0, y: 0 };
+  function openSheet(a, b) {
+    const [start, end] = a <= b ? [a, b] : [b, a];
+    S.sheet = { start, end, type: start === end ? (S.sheet?.type || "appt") : "appt", days: [0, 1, 2, 3, 4, 5, 6] };
+    $("sheetInput").value = "";
+    renderSheet();
+    $("sheetBg").hidden = false;
+    setTimeout(() => $("sheetInput").focus(), 60);
+  }
+  function closeSheet() { $("sheetBg").hidden = true; S.sheet = null; }
+  function renderSheet() {
+    const sh = S.sheet, ds = sh.start, d = parse(ds), dd = d.getDate(), range = sh.start !== sh.end;
+    const n = Math.round((parse(sh.end) - parse(sh.start)) / 86400000) + 1;
+    $("sheetTitle").textContent = range ? `${md(sh.start)} – ${md(sh.end)} (${n}일)` : `${md(ds)} ${DOW[d.getDay()]}요일`;
+    document.querySelectorAll(".types button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.t === sh.type));
+      b.disabled = range && b.dataset.t !== "appt"; // several days = 기간 일정
+    });
+    const sel = (id, opts) => h("select", { id, "aria-label": "선택" }, opts.map(([v, t]) => h("option", { value: v, text: t })));
+    const o = [];
+    if (sh.type === "appt") {
+      $("sheetInput").placeholder = range ? "기간 일정 제목 (예: 제주 여행)" : "일정 제목 (예: 치과)";
+      if (!range) o.push(sel("shRep", [["", "반복 안 함"], ["w", `매주 ${DOW[d.getDay()]}요일`], ["m", `매달 ${dd}일`], ["y", `매년 ${d.getMonth() + 1}/${dd}`]]));
+      o.push(h("div", { class: "row2" }, h("input", { type: "time", id: "shTime", "aria-label": "시간 (선택)" }), h("input", { id: "shPlace", placeholder: "장소 (선택)", autocomplete: "off" })),
+        h("textarea", { id: "shMemo", placeholder: "메모 (선택)", rows: "2" }));
+    } else if (sh.type === "todo") {
+      $("sheetInput").placeholder = "할 일 (예: 월세 내기)";
+      o.push(sel("shRep", [["", "반복 안 함"], ["m", `매달 ${dd}일`], ["y", `매년 ${d.getMonth() + 1}/${dd}`]]),
+        h("p", { class: "hint", text: "할 일은 체크하는 일이고 달성률에는 안 들어가요." }));
+    } else if (sh.type === "goal") {
+      $("sheetInput").placeholder = "목표 (예: 책 한 권 읽기)";
+      const thu = parse(addDays(mondayOf(ds), 4));
+      o.push(sel("shScope", [["w", `${thu.getMonth() + 1}월 ${Math.ceil(thu.getDate() / 7)}째 주 목표`], ["m", `${d.getMonth() + 1}월 목표`], ["y", `${d.getFullYear()}년 목표`]]),
+        h("p", { class: "hint", text: "그 주·달·해 안에 끝내면 체크해요. 달성률에 들어가요." }));
+    } else {
+      $("sheetInput").placeholder = "반복 목표 (예: 영어 단어 30개)";
+      const kind = sel("shKind", [["daily", "요일마다"], ["weekly", "매주"], ["monthly", "매달"], ["yearly", "매년"]]);
+      const chips = h("div", { id: "shDays" });
+      const paint = () => {
+        chips.hidden = kind.value !== "daily";
+        chips.replaceChildren(dayChips(sh.days, (x) => { sh.days = sh.days.includes(x) ? sh.days.filter((y) => y !== x) : [...sh.days, x]; paint(); }));
+      };
+      kind.addEventListener("change", paint); paint();
+      o.push(kind, chips, h("p", { class: "hint", text: "오늘부터 정한 주기마다 자동으로 들어가요." }));
+    }
+    $("sheetOpts").replaceChildren(...o);
+  }
+  function saveSheet() {
+    const sh = S.sheet; if (!sh) return;
+    const v = $("sheetInput").value.trim(); if (!v) { $("sheetInput").focus(); return; }
+    const ds = sh.start, d = parse(ds), val = (id) => $(id)?.value || "";
+    let msg = "";
+    if (sh.type === "appt") {
+      const info = { title: v, time: val("shTime") || null, place: val("shPlace").trim() || null, memo: val("shMemo").trim() || null };
+      if (sh.start !== sh.end) { S.settings.periods.push({ id: newId(), ...info, start: sh.start, end: sh.end }); msg = "기간 일정을 추가했어요"; }
+      else if (val("shRep")) { S.settings.appts.push({ id: newId(), ...info, from: ds, deleted: null, rep: val("shRep"), day: d.getDate(), month: d.getMonth() + 1 }); msg = "반복 일정을 추가했어요"; }
+      else { day(ds).appts.push({ id: newId(), ...info }); msg = "일정을 추가했어요"; }
+    } else if (sh.type === "todo") {
+      const rep = val("shRep");
+      if (rep) S.settings.schedules.push({ id: newId(), title: v, from: ds, deleted: null, rep, day: d.getDate(), month: d.getMonth() + 1 });
+      else day(ds).extra.push({ id: newId(), title: v, done: false });
+      msg = "할 일을 추가했어요";
+    } else if (sh.type === "goal") {
+      const k = val("shScope");
+      if (k === "w") week(mondayOf(ds)).items.push({ id: newId(), title: v, done: false });
+      else per(k, pKey(k, ds)).items.push({ id: newId(), title: v, done: false });
+      msg = "목표를 추가했어요";
+    } else {
+      const kind = val("shKind");
+      if (kind === "daily" && !sh.days.length) { toast("요일을 하나 이상 골라 주세요"); return; }
+      const keep = [S.newKind, S.newDays]; S.newKind = kind; S.newDays = sh.days;
+      closeSheet(); addRec(v); [S.newKind, S.newDays] = keep; return;
+    }
+    closeSheet(); save(); toast(msg);
+  }
   function select(ds, fromCalendar) {
     S.sel = ds; S.editing = null; S.apptEdit = null;
     if (mKey(ds) !== S.view) { if (!S.slide) S.slide = mKey(ds) > S.view ? 1 : -1; S.view = mKey(ds); }
-    if (fromCalendar && !wide.matches) { render(); $("cards").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); return; }
+    if (fromCalendar) { render(); return; } // the quick-add sheet opens; the lists below follow the chosen day
     render();
   }
 
@@ -1527,11 +1682,53 @@ ul.list .empty { background: none; }
     S.mode = b.dataset.mode; try { localStorage.setItem("goal-calendar:mode", S.mode); } catch (e) {}
     renderCalendar();
   }));
+  // sheet
+  document.querySelectorAll(".types button").forEach((b) => b.addEventListener("click", () => { if (!S.sheet) return; S.sheet.type = b.dataset.t; renderSheet(); $("sheetInput").focus(); }));
+  $("sheet").addEventListener("submit", (e) => { e.preventDefault(); saveSheet(); });
+  $("sheetClose").onclick = closeSheet;
+  $("sheetBg").addEventListener("click", (e) => { if (e.target === $("sheetBg")) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) closeSheet(); });
+
+  // drag across days for a 기간 일정 (mouse: press and drag; touch: hold, then drag)
+  const cellAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(".cell[data-ds]");
+  function paintDrag() {
+    const [a, b] = drag.start <= drag.end ? [drag.start, drag.end] : [drag.end, drag.start];
+    document.querySelectorAll(".cell[data-ds]").forEach((c) => c.classList.toggle("drag", drag.on && c.dataset.ds >= a && c.dataset.ds <= b));
+  }
+  function endDrag(ok) {
+    clearTimeout(drag.timer);
+    const was = drag.on; drag.on = false; drag.pid = null;
+    if (!was) return;
+    paintDrag();
+    if (ok && drag.start !== drag.end) {
+      drag.justEnded = true; setTimeout(() => { drag.justEnded = false; }, 50);
+      openSheet(drag.start, drag.end);
+    }
+  }
+  $("weeks").addEventListener("pointerdown", (e) => {
+    const c = e.target.closest(".cell[data-ds]"); if (!c || e.target.closest(".lk") || e.button > 0) return;
+    drag.start = drag.end = c.dataset.ds; drag.pid = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+    if (e.pointerType === "mouse") { drag.on = true; }
+    else drag.timer = setTimeout(() => { drag.on = true; paintDrag(); navigator.vibrate?.(15); }, 380);
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (drag.pid !== e.pointerId) return;
+    if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { clearTimeout(drag.timer); drag.pid = null; } return; }
+    const c = cellAt(e.clientX, e.clientY);
+    if (c && c.dataset.ds !== drag.end) { drag.end = c.dataset.ds; paintDrag(); }
+  });
+  window.addEventListener("pointerup", (e) => { if (drag.pid === e.pointerId) endDrag(true); });
+  window.addEventListener("pointercancel", () => endDrag(false));
+  // while dragging on a phone, the page must not scroll
+  $("weeks").addEventListener("touchmove", (e) => { if (drag.on) e.preventDefault(); }, { passive: false });
+  $("weeks").addEventListener("contextmenu", (e) => { if (drag.on || drag.timer) e.preventDefault(); });
+
   // swipe left / right on the calendar to change month
   let sx = null, sy = 0;
   $("slide").addEventListener("touchstart", (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
   $("slide").addEventListener("touchend", (e) => {
     if (sx == null) return;
+    if (drag.on || drag.justEnded) { sx = null; return; }
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMonth(addMonths(S.view, dx < 0 ? 1 : -1));
   });

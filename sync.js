@@ -35,6 +35,7 @@ export function flatten(state) {
   putList(out, ["settings", "yearly"], state.settings.yearly || []);
   putList(out, ["settings", "appts"], state.settings.appts || []);
   putList(out, ["settings", "mnotes"], state.settings.mnotes || []);
+  putList(out, ["settings", "periods"], state.settings.periods || []);
   for (const [mk, m] of Object.entries(state.months)) {
     for (const [key, d] of Object.entries(m.days || {})) {
       for (const id of Object.keys(d.done || {})) if (d.done[id]) out.set([mk, "days", key, "done", id].join(SEP), "true");
@@ -76,6 +77,7 @@ export function fromDocs(docs) {
       yearly: getList(st.yearly).filter((g) => typeof g.created === "string"),
       appts: getList(st.appts).filter((g) => typeof g.from === "string" && ["w", "m", "y"].includes(g.rep)),
       mnotes: getList(st.mnotes).filter((n) => typeof n.month === "number"),
+      periods: getList(st.periods).filter((g) => typeof g.start === "string" && typeof g.end === "string"),
       schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (g.rep === "m" || g.rep === "y") && typeof g.day === "number"),
     },
     months: {},
@@ -213,7 +215,7 @@ async function onUser(u) {
       return;
     }
     GC.meta = null;
-    GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [] }, months: {} });
+    GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [] }, months: {} });
   }
   user = u;
   base = new Map(Object.entries((saved && saved.uid === u.uid && saved.base) || {}));
@@ -304,7 +306,7 @@ if (firebaseConfig) {
       if (!ready || inflight || unsent().size) { error = "아직 올리지 못한 기록이 있어서 로그아웃하지 않았어요. 인터넷 연결을 확인해 주세요."; paint(); return; }
       stop?.(); stop = null; user = null;
       GC.meta = null;
-      GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [] }, months: {} });
+      GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [] }, months: {} });
       await fb.A.signOut(fb.auth);
       GC.toast("로그아웃했어요. 기록은 계정에 남아 있어요");
     } finally { $("logoutBtn").disabled = false; paint(); }
