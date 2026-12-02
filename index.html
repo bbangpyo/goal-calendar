@@ -423,6 +423,33 @@ ul.list .empty { background: none; }
 .row { position: relative; --lanes: 0; }
 .row .cell .d { margin-bottom: calc(var(--lanes) * 17px); }
 .pbars { position: absolute; left: 0; right: 0; top: 34px; pointer-events: none; }
+.pbar { pointer-events: auto; cursor: pointer; }
+/* 드래그·클릭 중 자리표시 막대 (구글 캘린더처럼) */
+.pghost { position: absolute; z-index: 4; top: calc(34px + var(--lanes) * 17px); height: 18px; line-height: 18px; border-radius: 5px; padding: 0 6px;
+  background: color-mix(in srgb, var(--appt) 78%, transparent); color: #fff; font-size: .66rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; transition: left .12s ease, width .12s ease; animation: ghostin .16s cubic-bezier(.3,1.5,.5,1); }
+@keyframes ghostin { from { opacity: 0; transform: scaleY(.4); } to { opacity: 1; transform: none; } }
+@media (min-width: 920px) { .pane[data-pane="view"] .pghost { top: calc(40px + var(--lanes) * 17px); font-size: .76rem; height: 20px; line-height: 20px; } }
+.cell.drag { background: color-mix(in srgb, var(--appt) 8%, var(--surface)) !important; }
+/* 상세 창 */
+.detail .dhead { display: grid; grid-template-columns: 6px 1fr auto; gap: 10px; align-items: center; }
+.detail .dhead i { align-self: stretch; border-radius: 3px; background: var(--appt); }
+.detail.todo .dhead i { background: var(--todo); }
+.detail .dhead input { font-size: 1.15rem; font-weight: 700; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink); padding: 4px 0; min-width: 0; font-family: inherit; }
+.detail .dhead input:focus { outline: none; border-bottom-color: var(--line-strong); }
+.detail .dhead button { border: 0; background: var(--sunken); width: 34px; height: 34px; border-radius: 50%; font-size: 1.1rem; }
+.detail .when { color: var(--muted); font-size: .88rem; margin: -4px 0 0 16px; }
+.detail .fields { display: grid; gap: 8px; }
+.detail .fields input, .detail .fields textarea { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--sunken); font-size: 16px; color: var(--ink); min-width: 0; font-family: inherit; }
+.detail .fields textarea { min-height: 96px; resize: vertical; }
+.detail .acts { display: flex; gap: 8px; }
+.detail .acts .primary { flex: 1; padding: 12px; }
+.detail .acts .del { border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--warn); background: none; border-radius: 10px; padding: 0 14px; font-weight: 600; }
+.tw { flex: 1; min-width: 0; display: grid; }
+.tw .t { padding-bottom: 0; }
+.tw .memo { font-size: .76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 6px; }
+.item .t.open { cursor: pointer; }
+.ap { cursor: pointer; }
 .pbar { position: absolute; height: 15px; line-height: 15px; font-size: .62rem; font-weight: 700; color: #fff; background: var(--appt);
   padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 0; }
 .pbar.s { border-top-left-radius: 4px; border-bottom-left-radius: 4px; margin-left: 2px; }
@@ -787,6 +814,9 @@ ul.list .empty { background: none; }
     <button class="primary save" type="submit">저장</button>
   </form>
 </div>
+<div class="sheet-bg" id="detailBg" hidden>
+  <form class="sheet detail" id="detail" role="dialog" aria-modal="true" aria-label="상세"></form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -941,7 +971,7 @@ ul.list .empty { background: none; }
     const d = peekDay(ds); const done = d?.done || {};
     return [
       ...S.settings.recurring.filter((g) => applies(g, ds)).map((g) => ({ kind: "rec", id: g.id, title: g.title, done: !!done[g.id] })),
-      ...(d?.extra || []).map((x) => ({ kind: "extra", id: x.id, title: x.title, done: !!x.done })),
+      ...(d?.extra || []).map((x) => ({ kind: "extra", id: x.id, title: x.title, done: !!x.done, memo: x.memo })),
     ];
   }
   function weekItems(mon) {
@@ -991,10 +1021,10 @@ ul.list .empty { background: none; }
         // a whole-week to-do is checked once, on the first day of that week
         const dk = wholeWeek(g) ? nthSpan(g, mKey(ds)).start : ds, dd = dk === ds ? d : peekDay(dk);
         if (dd?.sskip?.[g.id]) return null;
-        return { kind: "srec", id: g.id, title: g.title, done: !!dd?.sdone?.[g.id], rep: g.rep, nth: g.nth, dow: g.dow, from: g.from, day: g.day, month: g.month,
+        return { kind: "srec", id: g.id, title: g.title, memo: g.memo, done: !!dd?.sdone?.[g.id], rep: g.rep, nth: g.nth, dow: g.dow, from: g.from, day: g.day, month: g.month,
           dkey: dk !== ds ? dk : undefined, span: wholeWeek(g) };
       }).filter(Boolean),
-      ...(d?.events || []).map((x) => ({ kind: "ev", id: x.id, title: x.title, done: !!x.done })),
+      ...(d?.events || []).map((x) => ({ kind: "ev", id: x.id, title: x.title, done: !!x.done, memo: x.memo })),
     ];
   }
   // 일정: one-off ones live on their day, repeating ones (weekly / monthly / yearly) are rules in settings
@@ -1149,9 +1179,14 @@ ul.list .empty { background: none; }
     const tail = compact ? tag
       : it.kind === "srec" && onDelete ? [tag, delBtn("x" + key + it.id, onDelete, "이날만 지우기")]
       : recurring ? tag : delBtn("x" + key + it.id, onDelete, "지우기");
+    const todo = ["extra", "ev", "srec"].includes(it.kind);
+    // to-dos: tap the title for details and a memo (like Google Calendar)
+    const title = todo && !(S.tab === "edit" && it.kind !== "srec")
+      ? h("button", { class: "t open", type: "button", text: it.title, onclick: () => openDetail(it.kind, it.id, it.dkey || key) })
+      : titleNode(it.kind, it.id, key, it.title, !recurring && !compact && S.tab === "edit");
     return h("li", { class: "item " + cls + (it.done ? " done" : "") },
       h("label", { class: "ckwrap" }, cb),
-      titleNode(it.kind, it.id, key, it.title, !recurring && !compact && S.tab === "edit"),
+      it.memo ? h("div", { class: "tw" }, title, h("small", { class: "memo", text: it.memo })) : title,
       tail);
   }
 
@@ -1166,7 +1201,8 @@ ul.list .empty { background: none; }
       h("span", { class: "lab" + (it.done ? " done" : "") + (["srec", "ev", "extra"].includes(it.kind) ? " todo" : "") },
         h("button", { class: "lk", type: "button", "aria-label": `${it.title} ${it.done ? "완료 취소" : "완료"}`, "aria-pressed": String(it.done),
           onclick: (e) => { e.stopPropagation(); toggle(it.kind, key, it.id); } }),
-        h("span", { class: "lt", text: it.title }))));
+        h("span", { class: "lt", text: it.title,
+          onclick: ["srec", "ev", "extra"].includes(it.kind) ? (e) => { e.stopPropagation(); openDetail(it.kind, it.id, it.dkey || key); } : null }))));
   }
   function addAppts(cell, ds, row) {
     const all = apptItems(ds), aps = all.filter((a) => a.kind !== "per" && !a.span);
@@ -1174,7 +1210,8 @@ ul.list .empty { background: none; }
     if (!aps.length) return per.length ? `, 기간 일정 ${per.join(", ")}` : "";
     row.classList.add("has-ap");
     const show = aps.length > 3 ? aps.slice(0, 2) : aps;
-    const box = h("span", { class: "aps" }, show.map((a) => h("span", { class: "ap", title: a.title }, a.time ? h("small", { class: "num", text: a.time }) : null, a.title)));
+    const box = h("span", { class: "aps" }, show.map((a) => h("span", { class: "ap", title: a.title,
+      onclick: (e) => { e.stopPropagation(); openDetail(a.kind, a.id, a.dkey || ds); } }, a.time ? h("small", { class: "num", text: a.time }) : null, a.title)));
     if (aps.length > show.length) box.append(h("span", { class: "ap more num", text: `+${aps.length - show.length}` }));
     // appointments sit right under the date, like a calendar app
     cell.insertBefore(box, cell.children[1] || null);
@@ -1183,7 +1220,7 @@ ul.list .empty { background: none; }
   // 기간 일정 bars across one week row, stacked in lanes
   function periodBars(row, sun) {
     const sat = addDays(sun, 6);
-    const ps = S.settings.periods.filter((g) => g.start <= sat && g.end >= sun).map((g) => ({ ...g, cls: "" }));
+    const ps = S.settings.periods.filter((g) => g.start <= sat && g.end >= sun).map((g) => ({ ...g, cls: "", k: "per", ds: g.start }));
     for (const mk of new Set([mKey(sun), mKey(sat)])) {
       for (const [list, kind] of [[S.settings.schedules, "todo"], [S.settings.appts, "appt"]]) for (const g of list) {
         if (!wholeWeek(g)) continue;
@@ -1192,7 +1229,7 @@ ul.list .empty { background: none; }
         const dd = peekDay(sp.start);
         if ((kind === "todo" ? dd?.sskip : dd?.askip)?.[g.id]) continue;
         const done = kind === "todo" && !!dd?.sdone?.[g.id];
-        ps.push({ title: g.title, start: sp.start, end: sp.end, cls: kind === "todo" ? " todo" + (done ? " done" : "") : "" });
+        ps.push({ title: g.title, start: sp.start, end: sp.end, cls: kind === "todo" ? " todo" + (done ? " done" : "") : "", k: kind === "todo" ? "srec" : "arec", id: g.id, ds: sp.start });
       }
     }
     ps.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : b.end.localeCompare(a.end)));
@@ -1205,6 +1242,7 @@ ul.list .empty { background: none; }
       let lane = lanes.findIndex((end) => end < c0);
       if (lane < 0) { lane = lanes.length; lanes.push(c1); } else lanes[lane] = c1;
       layer.append(h("div", { class: "pbar" + g.cls + (g.start >= sun ? " s" : "") + (g.end <= sat ? " e" : ""), text: g.title, title: g.title,
+        onclick: (e) => { e.stopPropagation(); openDetail(g.k, g.id, g.ds); },
         style: `left: calc(${c0} / 7 * 100%); width: calc(${c1 - c0 + 1} / 7 * 100% - ${(g.start >= sun ? 2 : 0) + (g.end <= sat ? 2 : 0)}px); top: ${lane * 17}px;` }));
     }
     row.style.setProperty("--lanes", lanes.length);
@@ -1525,7 +1563,7 @@ ul.list .empty { background: none; }
       const row = h("div", { class: "appt" },
         h("span", { class: "bar" }),
         h("button", { class: "tt", type: "button", text: a.title, title: edit ? "눌러서 고치기" : "",
-          onclick: () => { if (!edit) return; S.apptEdit = open ? null : { id: a.id, ds }; render(); } }),
+          onclick: () => { if (!edit) { openDetail(a.kind, a.id, a.dkey || ds); return; } S.apptEdit = open ? null : { id: a.id, ds }; render(); } }),
         h("span", { class: "side-r" }, rep ? h("span", { class: "tag", text: rep }) : null,
           edit ? delBtn("a" + ds + a.id, () => {
             const dy = day(a.dkey || ds);
@@ -1620,15 +1658,31 @@ ul.list .empty { background: none; }
   }
   // ---------- quick add (Google Calendar style) ----------
   const drag = { on: false, start: null, end: null, timer: 0, justEnded: false, pid: null, x: 0, y: 0 };
+  // a see-through bar that follows the drag and stays while the add window is open
+  function showGhost(a, b, label) {
+    document.querySelectorAll("#weeks .row").forEach((row) => {
+      const cells = row.querySelectorAll(".cell[data-ds]"), sun = cells[0].dataset.ds, sat = cells[6].dataset.ds;
+      let g = row.querySelector(".pghost");
+      if (b < sun || a > sat) { g?.remove(); return; }
+      const s0 = a < sun ? sun : a, e0 = b > sat ? sat : b, c0 = wd(s0), c1 = wd(e0);
+      if (!g) { g = h("div", { class: "pghost", "aria-hidden": "true" }); row.append(g); }
+      g.style.left = `calc(${c0} / 7 * 100% + 2px)`;
+      g.style.width = `calc(${c1 - c0 + 1} / 7 * 100% - 4px)`;
+      const n = Math.round((parse(b) - parse(a)) / 86400000) + 1;
+      g.textContent = s0 === a ? (label || (n > 1 ? `(제목 없음) · ${n}일` : "(제목 없음)")) : "";
+    });
+  }
+  const clearGhost = () => document.querySelectorAll(".pghost").forEach((g) => g.remove());
   function openSheet(a, b) {
     const [start, end] = a <= b ? [a, b] : [b, a];
     S.sheet = { start, end, type: start === end ? (S.sheet?.type || "appt") : "appt", days: [0, 1, 2, 3, 4, 5, 6] };
     $("sheetInput").value = "";
+    showGhost(start, end);
     renderSheet();
     $("sheetBg").hidden = false;
     setTimeout(() => $("sheetInput").focus(), 60);
   }
-  function closeSheet() { $("sheetBg").hidden = true; S.sheet = null; }
+  function closeSheet() { $("sheetBg").hidden = true; S.sheet = null; clearGhost(); }
   function renderSheet() {
     const sh = S.sheet, ds = sh.start, d = parse(ds), dd = d.getDate(), range = sh.start !== sh.end;
     const n = Math.round((parse(sh.end) - parse(sh.start)) / 86400000) + 1;
@@ -1679,6 +1733,52 @@ ul.list .empty { background: none; }
     return h("div", { id: "shNth", class: "row2", hidden: true }, nSel, dSel);
   }
   const nthRule = (val) => ({ rep: "n", nth: Number(val("shNthN")), dow: val("shNthD") === "" ? null : Number(val("shNthD")) });
+  // details of one appointment or to-do: title, time, place, memo; edit or delete
+  function detailTarget(k, id, ds) {
+    return k === "appt" ? peekDay(ds)?.appts?.find((x) => x.id === id) : k === "arec" ? S.settings.appts.find((x) => x.id === id)
+      : k === "per" ? S.settings.periods.find((x) => x.id === id) : k === "extra" ? peekDay(ds)?.extra?.find((x) => x.id === id)
+      : k === "ev" ? peekDay(ds)?.events?.find((x) => x.id === id) : k === "srec" ? S.settings.schedules.find((x) => x.id === id) : null;
+  }
+  function openDetail(k, id, ds) {
+    const g = detailTarget(k, id, ds); if (!g) return;
+    const appt = ["appt", "arec", "per"].includes(k), rule = k === "arec" || k === "srec";
+    const dsd = parse(ds);
+    const when = k === "per" ? `${md(g.start)} – ${md(g.end)}` : `${md(ds)} ${DOW[dsd.getDay()]}요일` + (rule ? ` · ${ruleText(g)}` : "");
+    const f = { title: h("input", { value: g.title, "aria-label": "제목", autocomplete: "off" }),
+      time: appt ? h("input", { type: "time", value: g.time || "", "aria-label": "시간" }) : null,
+      place: appt ? h("input", { value: g.place || "", placeholder: "장소", "aria-label": "장소", autocomplete: "off" }) : null,
+      memo: h("textarea", { placeholder: "메모 추가", "aria-label": "메모" }) };
+    f.memo.value = g.memo || "";
+    const close = () => { $("detailBg").hidden = true; };
+    const del = () => {
+      const d = day(ds);
+      if (k === "appt") d.appts = d.appts.filter((x) => x.id !== id);
+      else if (k === "per") S.settings.periods = S.settings.periods.filter((x) => x.id !== id);
+      else if (k === "arec") d.askip[id] = true;
+      else if (k === "extra") d.extra = d.extra.filter((x) => x.id !== id);
+      else if (k === "ev") d.events = d.events.filter((x) => x.id !== id);
+      else if (k === "srec") { d.sskip[id] = true; delete d.sdone[id]; }
+      close(); save(); toast(rule ? "이날 것만 지웠어요" : "지웠어요");
+    };
+    const box = $("detail");
+    box.className = "sheet detail" + (appt ? "" : " todo");
+    box.onsubmit = (e) => {
+      e.preventDefault();
+      const t = f.title.value.trim(); if (t) g.title = t;
+      if (appt) { g.time = f.time.value || null; g.place = f.place.value.trim() || null; }
+      g.memo = f.memo.value.trim() || null;
+      close(); save();
+    };
+    box.replaceChildren(
+      h("div", { class: "dhead" }, h("i"), f.title, h("button", { type: "button", "aria-label": "닫기", text: "✕", onclick: close })),
+      h("div", { class: "when num", text: when }),
+      h("div", { class: "fields" }, appt ? h("div", { class: "row2", style: "display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" }, f.time, f.place) : null, f.memo),
+      rule ? h("p", { class: "hint", text: "반복이라 제목·메모를 고치면 모든 날짜에 적용돼요. 지우기는 이날 것만 지워요." }) : null,
+      h("div", { class: "acts" }, h("button", { class: "del", type: "button", text: rule ? "이날만 지우기" : "지우기", onclick: del }),
+        h("button", { class: "primary", type: "submit", text: "저장" })));
+    $("detailBg").hidden = false;
+    setTimeout(() => (g.memo ? f.title : f.memo).focus(), 60);
+  }
   function saveSheet() {
     const sh = S.sheet; if (!sh) return;
     const v = $("sheetInput").value.trim(); if (!v) { $("sheetInput").focus(); return; }
@@ -1757,6 +1857,9 @@ ul.list .empty { background: none; }
   document.querySelectorAll(".types button").forEach((b) => b.addEventListener("click", () => { if (!S.sheet) return; S.sheet.type = b.dataset.t; renderSheet(); $("sheetInput").focus(); }));
   $("sheet").addEventListener("submit", (e) => { e.preventDefault(); saveSheet(); });
   $("sheetClose").onclick = closeSheet;
+  $("sheetInput").addEventListener("input", () => { if (S.sheet) showGhost(S.sheet.start, S.sheet.end, $("sheetInput").value.trim() || null); });
+  $("detailBg").addEventListener("click", (e) => { if (e.target === $("detailBg")) $("detailBg").hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("detailBg").hidden) $("detailBg").hidden = true; });
   $("sheetBg").addEventListener("click", (e) => { if (e.target === $("sheetBg")) closeSheet(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) closeSheet(); });
 
@@ -1765,6 +1868,7 @@ ul.list .empty { background: none; }
   function paintDrag() {
     const [a, b] = drag.start <= drag.end ? [drag.start, drag.end] : [drag.end, drag.start];
     document.querySelectorAll(".cell[data-ds]").forEach((c) => c.classList.toggle("drag", drag.on && c.dataset.ds >= a && c.dataset.ds <= b));
+    if (drag.on) showGhost(a, b); else if (!S.sheet) clearGhost();
   }
   function endDrag(ok) {
     clearTimeout(drag.timer);
@@ -1797,7 +1901,7 @@ ul.list .empty { background: none; }
   // keyboard shortcuts on the calendar tab (by key position, so they work with the Korean keyboard too)
   //   Q / W / E: 반복 목표 / 할 일 / 주간 view · arrows: move the chosen day · A / D: previous / next month · Enter: add
   document.addEventListener("keydown", (e) => {
-    if (S.tab !== "view" || S.sheet || S.pickYear != null || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    if (S.tab !== "view" || S.sheet || !$("detailBg").hidden || S.pickYear != null || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
     const modes = { KeyQ: "ring", KeyW: "day", KeyE: "week" };
     const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
