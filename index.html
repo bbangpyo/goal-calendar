@@ -52,6 +52,7 @@
     --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; --todo: #6EA8FE; --todo-bg: #16233A; --appt: #FB923C; --appt-bg: #2E1D10; color-scheme: dark;
   }
 }
+[hidden] { display: none !important; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* scrolling only: no pinch zoom and no double-tap zoom (manipulation would still allow pinch) */
 html, body, button, input, label, .cell { touch-action: pan-x pan-y; }
@@ -426,6 +427,8 @@ ul.list .empty { background: none; }
   padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 0; }
 .pbar.s { border-top-left-radius: 4px; border-bottom-left-radius: 4px; margin-left: 2px; }
 .pbar.e { border-top-right-radius: 4px; border-bottom-right-radius: 4px; margin-right: 2px; }
+.pbar.todo { background: var(--todo); }
+.pbar.todo.done { background: var(--todo-bg); color: var(--muted); text-decoration: line-through; }
 @media (min-width: 920px) { .pane[data-pane="view"] .pbars { top: 40px; } .pbar { font-size: .74rem; height: 16px; line-height: 16px; } }
 .keys { display: none; width: 100%; text-align: right; font-size: .7rem; color: var(--muted); }
 .keys kbd { font-family: inherit; font-size: .68rem; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; margin: 0 1px; color: var(--ink); }
@@ -950,7 +953,32 @@ ul.list .empty { background: none; }
   }
   // schedules: one-off events live on their day; repeating ones (monthly / yearly) are rules in settings
   const lastDay = (ds) => { const d = parse(ds); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
+  // "매달 N번째 주": with a weekday = the Nth such weekday of the month; without = the whole Nth week row of the month
+  const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
+  const nthName = (n) => (n === -1 ? "마지막" : NTH[n - 1]);
+  const rowOf = (ds) => { const d = parse(ds); return Math.floor((new Date(d.getFullYear(), d.getMonth(), 1).getDay() + d.getDate() - 1) / 7) + 1; };
+  function nthSpan(g, mk) {
+    const first = mk + "-01", last = addDays(addMonths(mk, 1) + "-01", -1);
+    const row = g.nth === -1 ? rowOf(last) : g.nth;
+    let start = null, end = null;
+    for (let x = first; x <= last; x = addDays(x, 1)) if (rowOf(x) === row) { start ||= x; end = x; }
+    return start ? { start, end } : null;
+  }
+  function nthDay(g, mk) {
+    const first = mk + "-01", last = addDays(addMonths(mk, 1) + "-01", -1), hits = [];
+    for (let x = first; x <= last; x = addDays(x, 1)) if (wd(x) === g.dow) hits.push(x);
+    return g.nth === -1 ? hits[hits.length - 1] : hits[g.nth - 1] || null;
+  }
+  const wholeWeek = (g) => g.rep === "n" && g.dow == null;
+  const ruleText = (g) => g.rep === "w" ? `매주 ${DOW[wd(g.from)]}요일` : g.rep === "m" ? `매달 ${g.day}일` : g.rep === "y" ? `매년 ${g.month}월 ${g.day}일`
+    : `매달 ${nthName(g.nth)} ${g.dow == null ? "주" : DOW[g.dow] + "요일"}`;
   function sApplies(g, ds) {
+    if (g.rep === "n") {
+      if (mKey(ds) < mKey(g.from) || (g.deleted && ds >= g.deleted)) return false;
+      if (g.dow != null) return ds === nthDay(g, mKey(ds)) && ds >= g.from;
+      const sp = nthSpan(g, mKey(ds));
+      return !!sp && sp.start <= ds && ds <= sp.end && sp.end >= g.from;
+    }
     if (ds < g.from || (g.deleted && ds >= g.deleted)) return false;
     const d = parse(ds), dd = Math.min(g.day, lastDay(ds)); // the 31st falls on the last day of shorter months
     if (d.getDate() !== dd) return false;
@@ -959,7 +987,13 @@ ul.list .empty { background: none; }
   function evItems(ds) {
     const d = peekDay(ds); const done = d?.sdone || {};
     return [
-      ...S.settings.schedules.filter((g) => sApplies(g, ds) && !d?.sskip?.[g.id]).map((g) => ({ kind: "srec", id: g.id, title: g.title, done: !!done[g.id], rep: g.rep })),
+      ...S.settings.schedules.filter((g) => sApplies(g, ds)).map((g) => {
+        // a whole-week to-do is checked once, on the first day of that week
+        const dk = wholeWeek(g) ? nthSpan(g, mKey(ds)).start : ds, dd = dk === ds ? d : peekDay(dk);
+        if (dd?.sskip?.[g.id]) return null;
+        return { kind: "srec", id: g.id, title: g.title, done: !!dd?.sdone?.[g.id], rep: g.rep, nth: g.nth, dow: g.dow, from: g.from, day: g.day, month: g.month,
+          dkey: dk !== ds ? dk : undefined, span: wholeWeek(g) };
+      }).filter(Boolean),
       ...(d?.events || []).map((x) => ({ kind: "ev", id: x.id, title: x.title, done: !!x.done })),
     ];
   }
@@ -972,7 +1006,11 @@ ul.list .empty { background: none; }
   function apptItems(ds) {
     const d = peekDay(ds);
     const list = [
-      ...S.settings.appts.filter((g) => aApplies(g, ds) && !d?.askip?.[g.id]).map((g) => ({ ...g, kind: "arec" })),
+      ...S.settings.appts.filter((g) => aApplies(g, ds)).map((g) => {
+        const dk = wholeWeek(g) ? nthSpan(g, mKey(ds)).start : ds;
+        if ((dk === ds ? d : peekDay(dk))?.askip?.[g.id]) return null;
+        return { ...g, kind: "arec", dkey: dk !== ds ? dk : undefined, span: wholeWeek(g) };
+      }).filter(Boolean),
       ...(d?.appts || []).map((x) => ({ ...x, kind: "appt" })),
       ...S.settings.periods.filter((g) => g.start <= ds && ds <= g.end).map((g) => ({ ...g, kind: "per" })),
     ];
@@ -980,7 +1018,7 @@ ul.list .empty { background: none; }
     return list.sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
   }
   const notesFor = (mk) => { const [y, m] = mk.split("-").map(Number); return S.settings.mnotes.filter((n) => n.month === m && (n.year == null || n.year === y)); };
-  const repLabel = (it) => (it.rep === "m" ? "매달" : it.rep === "y" ? "매년" : "");
+  const repLabel = (it) => (it.rep === "m" ? "매달" : it.rep === "y" ? "매년" : it.rep === "n" ? ruleText(it) : "");
   // month / year goals. k = "m" (key "2026-11") or "y" (key "2026"); stored in months[...].month and months["YYYY-01"].year
   const pKey = (k, ds) => (k === "m" ? mKey(ds) : ds.slice(0, 4));
   const pDoc = (k, key) => (k === "m" ? key : key + "-01");
@@ -1105,7 +1143,7 @@ ul.list .empty { background: none; }
   function itemRow(it, key, cls, onDelete, compact) {
     const cb = h("input", { type: "checkbox", class: "ck" + (S.pop === it.kind + key + it.id ? " pop" : ""), "aria-label": it.title + " 완료" });
     cb.checked = it.done;
-    cb.addEventListener("change", () => toggle(it.kind, key, it.id));
+    cb.addEventListener("change", () => toggle(it.kind, it.dkey || key, it.id));
     const recurring = ["rec", "wrec", "srec", "mrec", "yrec"].includes(it.kind);
     const tag = recurring ? h("span", { class: "tag", text: repLabel(it) || "반복" }) : null;
     const tail = compact ? tag
@@ -1131,7 +1169,7 @@ ul.list .empty { background: none; }
         h("span", { class: "lt", text: it.title }))));
   }
   function addAppts(cell, ds, row) {
-    const all = apptItems(ds), aps = all.filter((a) => a.kind !== "per");
+    const all = apptItems(ds), aps = all.filter((a) => a.kind !== "per" && !a.span);
     const per = all.filter((a) => a.kind === "per").map((a) => a.title);
     if (!aps.length) return per.length ? `, 기간 일정 ${per.join(", ")}` : "";
     row.classList.add("has-ap");
@@ -1145,8 +1183,19 @@ ul.list .empty { background: none; }
   // 기간 일정 bars across one week row, stacked in lanes
   function periodBars(row, sun) {
     const sat = addDays(sun, 6);
-    const ps = S.settings.periods.filter((g) => g.start <= sat && g.end >= sun)
-      .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : b.end.localeCompare(a.end)));
+    const ps = S.settings.periods.filter((g) => g.start <= sat && g.end >= sun).map((g) => ({ ...g, cls: "" }));
+    for (const mk of new Set([mKey(sun), mKey(sat)])) {
+      for (const [list, kind] of [[S.settings.schedules, "todo"], [S.settings.appts, "appt"]]) for (const g of list) {
+        if (!wholeWeek(g)) continue;
+        const sp = nthSpan(g, mk);
+        if (!sp || sp.start > sat || sp.end < sun || !sApplies(g, sp.end)) continue;
+        const dd = peekDay(sp.start);
+        if ((kind === "todo" ? dd?.sskip : dd?.askip)?.[g.id]) continue;
+        const done = kind === "todo" && !!dd?.sdone?.[g.id];
+        ps.push({ title: g.title, start: sp.start, end: sp.end, cls: kind === "todo" ? " todo" + (done ? " done" : "") : "" });
+      }
+    }
+    ps.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : b.end.localeCompare(a.end)));
     if (!ps.length) return;
     const lanes = [];
     const layer = h("div", { class: "pbars", "aria-hidden": "true" });
@@ -1155,7 +1204,7 @@ ul.list .empty { background: none; }
       const c0 = wd(a), c1 = wd(b);
       let lane = lanes.findIndex((end) => end < c0);
       if (lane < 0) { lane = lanes.length; lanes.push(c1); } else lanes[lane] = c1;
-      layer.append(h("div", { class: "pbar" + (g.start >= sun ? " s" : "") + (g.end <= sat ? " e" : ""), text: g.title, title: g.title,
+      layer.append(h("div", { class: "pbar" + g.cls + (g.start >= sun ? " s" : "") + (g.end <= sat ? " e" : ""), text: g.title, title: g.title,
         style: `left: calc(${c0} / 7 * 100%); width: calc(${c1 - c0 + 1} / 7 * 100% - ${(g.start >= sun ? 2 : 0) + (g.end <= sat ? 2 : 0)}px); top: ${lane * 17}px;` }));
     }
     row.style.setProperty("--lanes", lanes.length);
@@ -1194,7 +1243,7 @@ ul.list .empty { background: none; }
           onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === cell) { e.preventDefault(); select(ds, true); openSheet(ds, ds); } } },
           h("span", { class: "d num", text: parse(ds).getDate() }));
         if (mode === "day") {
-          const items = [...extraItems(ds), ...evItems(ds)];
+          const items = [...extraItems(ds), ...evItems(ds).filter((i) => !i.span)];
           if (items.length) {
             cell.append(labs(items, ds));
             const left = items.filter((i) => !i.done).length;
@@ -1219,7 +1268,7 @@ ul.list .empty { background: none; }
           if (ds > t && cnt) { c.textContent = cnt + "개"; label += `, 목표 ${cnt}개`; }
           cell.append(c);
         }
-        const evs = evItems(ds);
+        const evs = evItems(ds).filter((i) => !i.span);
         if (evs.length) {
           row.classList.add("has-ev");
           const late = ds < t;
@@ -1287,7 +1336,7 @@ ul.list .empty { background: none; }
         : "반복 설정 탭에서 목표를 추가하면 정한 요일마다 여기에 자동으로 들어가요." })]));
     $("todoTitle").textContent = ds === t ? "오늘 할 일" : `${md(ds)} 할 일`;
     const todos = [...evItems(ds), ...extraItems(ds)].map((it) => itemRow(it, ds, "", () => {
-      const d = day(ds);
+      const d = day(it.dkey || ds);
       if (it.kind === "ev") d.events = d.events.filter((e) => e.id !== it.id);
       else if (it.kind === "srec") { d.sskip[it.id] = true; delete d.sdone[it.id]; } // only this date; the monthly / yearly rule stays
       else d.extra = d.extra.filter((e) => e.id !== it.id);
@@ -1318,9 +1367,12 @@ ul.list .empty { background: none; }
     $("evRep").value = keep;
 
     // overdue (last 60 days, not done) and the next 7 days
-    const up = [];
+    const up = [], seen = new Set();
     for (let x = addDays(t, -60); x <= addDays(t, 7); x = addDays(x, 1))
-      for (const it of evItems(x)) if (x >= t || !it.done) up.push([x, it]);
+      for (const it of evItems(x)) {
+        const k = it.id + (it.dkey || x);
+        if ((x >= t || !it.done) && !seen.has(k)) { seen.add(k); up.push([it.dkey || x, it]); }
+      }
     $("upCard").hidden = !up.length;
     $("upList").replaceChildren(...up.map(([x, it]) => {
       const li = itemRow(it, x, "", () => { const dd2 = day(x); dd2.events = dd2.events.filter((e) => e.id !== it.id); save(); }, true);
@@ -1390,7 +1442,7 @@ ul.list .empty { background: none; }
     $("srecList").replaceChildren(...(srecs.length ? srecs.map((g) =>
       h("div", { class: "rec wkrec" },
         h("div", { style: "display: grid; min-width: 0;" }, titleNode("srec", g.id, "set", g.title, true),
-          h("span", { class: "sub num", text: g.rep === "m" ? `매달 ${g.day}일` : `매년 ${g.month}월 ${g.day}일` })),
+          h("span", { class: "sub num", text: ruleText(g) })),
         delBtn("s" + g.id, () => deleteSched(g), g.title + " 지우기"))
     ) : [h("div", { class: "empty", text: "아직 없어요. 목표 탭의 할 일에서 '매달'이나 '매년'을 골라 추가해 보세요." })]));
 
@@ -1467,7 +1519,7 @@ ul.list .empty { background: none; }
     $("apptRep").value = keep;
     $("apptList").replaceChildren(...(items.length ? items.flatMap((a) => {
       const meta = [a.time, a.place, a.memo].filter(Boolean).join(" · ");
-      const rep = a.kind === "arec" ? { w: "매주", m: "매달", y: "매년" }[a.rep]
+      const rep = a.kind === "arec" ? (a.rep === "n" ? ruleText(a) : { w: "매주", m: "매달", y: "매년" }[a.rep])
         : a.kind === "per" ? `${Number(a.start.slice(5, 7))}/${Number(a.start.slice(8))}–${Number(a.end.slice(5, 7))}/${Number(a.end.slice(8))}` : "";
       const open = !!(S.apptEdit && S.apptEdit.id === a.id && S.apptEdit.ds === ds);
       const row = h("div", { class: "appt" },
@@ -1476,7 +1528,7 @@ ul.list .empty { background: none; }
           onclick: () => { if (!edit) return; S.apptEdit = open ? null : { id: a.id, ds }; render(); } }),
         h("span", { class: "side-r" }, rep ? h("span", { class: "tag", text: rep }) : null,
           edit ? delBtn("a" + ds + a.id, () => {
-            const dy = day(ds);
+            const dy = day(a.dkey || ds);
             if (a.kind === "appt") dy.appts = dy.appts.filter((x) => x.id !== a.id);
             else if (a.kind === "per") S.settings.periods = S.settings.periods.filter((x) => x.id !== a.id); // the whole period
             else dy.askip[a.id] = true; // repeating: only this date
@@ -1589,12 +1641,12 @@ ul.list .empty { background: none; }
     const o = [];
     if (sh.type === "appt") {
       $("sheetInput").placeholder = range ? "기간 일정 제목 (예: 제주 여행)" : "일정 제목 (예: 치과)";
-      if (!range) o.push(sel("shRep", [["", "반복 안 함"], ["w", `매주 ${DOW[d.getDay()]}요일`], ["m", `매달 ${dd}일`], ["y", `매년 ${d.getMonth() + 1}/${dd}`]]));
+      if (!range) o.push(sel("shRep", [["", "반복 안 함"], ["w", `매주 ${DOW[d.getDay()]}요일`], ["m", `매달 ${dd}일`], ["n", "매달 몇째 주…"], ["y", `매년 ${d.getMonth() + 1}/${dd}`]]), nthPicker(ds));
       o.push(h("div", { class: "row2" }, h("input", { type: "time", id: "shTime", "aria-label": "시간 (선택)" }), h("input", { id: "shPlace", placeholder: "장소 (선택)", autocomplete: "off" })),
         h("textarea", { id: "shMemo", placeholder: "메모 (선택)", rows: "2" }));
     } else if (sh.type === "todo") {
       $("sheetInput").placeholder = "할 일 (예: 월세 내기)";
-      o.push(sel("shRep", [["", "반복 안 함"], ["m", `매달 ${dd}일`], ["y", `매년 ${d.getMonth() + 1}/${dd}`]]),
+      o.push(sel("shRep", [["", "반복 안 함"], ["m", `매달 ${dd}일`], ["n", "매달 몇째 주…"], ["y", `매년 ${d.getMonth() + 1}/${dd}`]]), nthPicker(ds),
         h("p", { class: "hint", text: "할 일은 체크하는 일이고 달성률에는 안 들어가요." }));
     } else if (sh.type === "goal") {
       $("sheetInput").placeholder = "목표 (예: 책 한 권 읽기)";
@@ -1613,7 +1665,20 @@ ul.list .empty { background: none; }
       o.push(kind, chips, h("p", { class: "hint", text: "오늘부터 정한 주기마다 자동으로 들어가요." }));
     }
     $("sheetOpts").replaceChildren(...o);
+    const rep = $("shRep"), np = $("shNth");
+    if (rep && np) { const sync = () => { np.hidden = rep.value !== "n"; }; rep.addEventListener("change", sync); sync(); }
   }
+  // "몇째 주" + optional weekday
+  function nthPicker(ds) {
+    const n = rowOf(ds), last = rowOf(addDays(addMonths(mKey(ds), 1) + "-01", -1));
+    const nSel = h("select", { id: "shNthN", "aria-label": "몇째 주" },
+      [1, 2, 3, 4, 5, -1].map((k) => h("option", { value: k, text: k === -1 ? "마지막 주" : NTH[k - 1] + " 주" })));
+    nSel.value = String(n === last && n >= 4 ? -1 : n);
+    const dSel = h("select", { id: "shNthD", "aria-label": "요일 (선택)" },
+      [h("option", { value: "", text: "요일 상관없음 (그 주 전체)" }), ...ORDER.map((k) => h("option", { value: k, text: DOW[k] + "요일" }))]);
+    return h("div", { id: "shNth", class: "row2", hidden: true }, nSel, dSel);
+  }
+  const nthRule = (val) => ({ rep: "n", nth: Number(val("shNthN")), dow: val("shNthD") === "" ? null : Number(val("shNthD")) });
   function saveSheet() {
     const sh = S.sheet; if (!sh) return;
     const v = $("sheetInput").value.trim(); if (!v) { $("sheetInput").focus(); return; }
@@ -1622,11 +1687,13 @@ ul.list .empty { background: none; }
     if (sh.type === "appt") {
       const info = { title: v, time: val("shTime") || null, place: val("shPlace").trim() || null, memo: val("shMemo").trim() || null };
       if (sh.start !== sh.end) { S.settings.periods.push({ id: newId(), ...info, start: sh.start, end: sh.end }); msg = "기간 일정을 추가했어요"; }
+      else if (val("shRep") === "n") { S.settings.appts.push({ id: newId(), ...info, from: ds, deleted: null, ...nthRule(val) }); msg = "반복 일정을 추가했어요"; }
       else if (val("shRep")) { S.settings.appts.push({ id: newId(), ...info, from: ds, deleted: null, rep: val("shRep"), day: d.getDate(), month: d.getMonth() + 1 }); msg = "반복 일정을 추가했어요"; }
       else { day(ds).appts.push({ id: newId(), ...info }); msg = "일정을 추가했어요"; }
     } else if (sh.type === "todo") {
       const rep = val("shRep");
-      if (rep) S.settings.schedules.push({ id: newId(), title: v, from: ds, deleted: null, rep, day: d.getDate(), month: d.getMonth() + 1 });
+      if (rep === "n") S.settings.schedules.push({ id: newId(), title: v, from: ds, deleted: null, ...nthRule(val) });
+      else if (rep) S.settings.schedules.push({ id: newId(), title: v, from: ds, deleted: null, rep, day: d.getDate(), month: d.getMonth() + 1 });
       else day(ds).extra.push({ id: newId(), title: v, done: false });
       msg = "할 일을 추가했어요";
     } else if (sh.type === "goal") {

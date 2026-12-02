@@ -75,10 +75,10 @@ export function fromDocs(docs) {
       weekly: getList(st.weekly).filter((g) => typeof g.created === "string"),
       monthly: getList(st.monthly).filter((g) => typeof g.created === "string"),
       yearly: getList(st.yearly).filter((g) => typeof g.created === "string"),
-      appts: getList(st.appts).filter((g) => typeof g.from === "string" && ["w", "m", "y"].includes(g.rep)),
+      appts: getList(st.appts).filter((g) => typeof g.from === "string" && ["w", "m", "y", "n"].includes(g.rep)),
       mnotes: getList(st.mnotes).filter((n) => typeof n.month === "number"),
       periods: getList(st.periods).filter((g) => typeof g.start === "string" && typeof g.end === "string"),
-      schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (g.rep === "m" || g.rep === "y") && typeof g.day === "number"),
+      schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (((g.rep === "m" || g.rep === "y") && typeof g.day === "number") || (g.rep === "n" && typeof g.nth === "number"))),
     },
     months: {},
   };
