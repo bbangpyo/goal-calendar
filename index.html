@@ -104,8 +104,9 @@ header.top h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 
 }
 /* 캘린더 탭은 체크만: 추가·삭제·이름 고치기·가져오기는 추가·편집 탭에서 */
 #main[data-tab="view"] #cards .add { display: none; }
-#main[data-tab="settings"] #recCard, #main[data-tab="settings"] #srecCard, #main[data-tab="settings"] #noteCard { display: block !important; }
-#main[data-tab="settings"] #srecCard h2 { color: var(--todo); }
+#main[data-tab="calset"] #recCard, #main[data-tab="calset"] #srecCard, #main[data-tab="calset"] #noteCard { display: block !important; }
+#main[data-tab="calset"] #srecCard h2 { color: var(--todo); }
+#main[data-tab="calset"] .side .card + .card { border-top: 1px solid var(--line); padding-top: 20px; }
 #main[data-tab="settings"] .side .card + .card { border-top: 1px solid var(--line); padding-top: 20px; }
 /* 메모 버튼 */
 .mm { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; font-size: .7rem; padding: 2px 8px; flex: none; }
@@ -524,6 +525,68 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
   body.pinned .layout { max-width: none; }
   body.pinned header.top .in { max-width: none !important; }
 }
+/* tree */
+.trow { display: flex; align-items: center; gap: 0; border-radius: 8px; }
+.trow .tg { border: 0; background: none; width: 20px; height: 28px; font-size: .7rem; color: var(--muted); flex: none; border-radius: 5px; padding: 0; }
+.trow .tg.sp { display: inline-block; }
+.trow .nav { flex: 1; min-width: 0; padding: 7px 6px; }
+.trow .tb { border: 0; background: none; width: 26px; height: 26px; border-radius: 6px; color: var(--muted); font-size: .95rem; flex: none; opacity: 0; }
+.trow:hover .tb, .trow.on .tb, .trow:focus-within .tb { opacity: 1; }
+@media (hover: none) { .trow .tb { opacity: .8; } }
+.trow .tb:hover, .trow .tg:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.trow .rn { flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: 6px; padding: 5px 8px; font-size: .9rem; background: var(--surface); color: var(--ink); }
+.tmenu { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px; margin: 2px 6px 6px; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.tmenu button { border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 7px; font-size: .88rem; color: var(--ink); }
+.tmenu button:hover { background: var(--sunken); }
+.tmenu button.danger { color: var(--warn); }
+.switchrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: .95rem; }
+.switchrow input { width: 20px; height: 20px; accent-color: var(--ink); }
+/* ---------- 블록 편집기 ---------- */
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: .82rem; color: var(--muted); margin-bottom: 4px; }
+.crumbs button { border: 0; background: none; color: var(--muted); padding: 2px 4px; border-radius: 5px; }
+.crumbs button:hover { background: var(--sunken); color: var(--ink); }
+.blocks { display: grid; gap: 1px; margin-top: 6px; }
+.blk { position: relative; display: flex; align-items: flex-start; gap: 6px; min-height: 30px; padding: 2px 0 2px 26px; border-radius: 6px; }
+.blk .bh { position: absolute; left: 0; top: 4px; border: 0; background: none; color: var(--muted); width: 22px; height: 24px; border-radius: 5px; font-size: .7rem; letter-spacing: -2px; opacity: 0; cursor: grab; }
+.blk:hover .bh, .blk:focus-within .bh { opacity: 1; }
+@media (hover: none) { .blk .bh { opacity: .45; } }
+.blk .bh:hover { background: var(--sunken); }
+.bt, .tbody { flex: 1; min-width: 0; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.6; padding: 2px 0; -webkit-user-select: text; user-select: text; }
+.bt:empty::before, .tbody:empty::before { content: attr(data-ph); color: color-mix(in srgb, var(--muted) 70%, transparent); pointer-events: none; }
+.b-text .bt:empty:not(:focus)::before { content: ""; }
+.b-h1 .bt { font-size: 1.75rem; font-weight: 800; line-height: 1.3; margin-top: 14px; letter-spacing: -0.02em; }
+.b-h2 .bt { font-size: 1.4rem; font-weight: 800; line-height: 1.35; margin-top: 10px; }
+.b-h3 .bt { font-size: 1.15rem; font-weight: 700; margin-top: 6px; }
+.bpre { flex: none; min-width: 18px; text-align: center; line-height: 1.6; padding-top: 2px; color: var(--ink); }
+.bpre.num { min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.bcheck { flex: none; width: 18px; height: 18px; margin-top: 6px; border: 1.5px solid var(--line-strong); border-radius: 4px; background: var(--surface); padding: 0; display: grid; place-items: center; }
+.b-todo.checked .bcheck { background: var(--todo); border-color: var(--todo); }
+.b-todo.checked .bcheck::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-1px) rotate(-45deg); }
+.b-todo.checked .bt { color: var(--muted); text-decoration: line-through; }
+.btog { flex: none; border: 0; background: none; width: 20px; height: 26px; color: var(--ink); font-size: .8rem; transition: transform .15s; padding: 0; }
+.btog.open { transform: rotate(90deg); }
+.b-toggle { flex-wrap: wrap; }
+.b-toggle .tbody { flex-basis: 100%; margin-left: 26px; color: var(--ink); border-left: 1px solid var(--line); padding-left: 10px; }
+.b-quote .bt { border-left: 3px solid var(--ink); padding-left: 12px; }
+.b-callout { background: var(--sunken); border-radius: 10px; padding: 10px 12px 10px 36px; margin: 4px 0; }
+.b-callout .bh { left: 4px; }
+.b-divider { align-items: center; min-height: 22px; outline: none; }
+.b-divider hr { flex: 1; border: 0; border-top: 1px solid var(--line-strong); margin: 0; }
+.b-divider:focus hr { border-top-color: var(--todo); }
+.b-page { outline: none; }
+.plink { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 4px; border-radius: 6px; font-size: 1rem; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; text-align: left; }
+.plink:hover, .b-page:focus .plink { background: var(--sunken); }
+.plink .ic { text-decoration: none; color: var(--muted); }
+.bfill { min-height: 40vh; cursor: text; }
+.slash { position: fixed; z-index: 70; width: 260px; max-height: 300px; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 4px; display: grid; animation: pickin .12s ease-out; }
+.slash .sh { font-size: .72rem; color: var(--muted); padding: 6px 8px 4px; font-weight: 600; }
+.slash button { display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; padding: 7px 8px; border-radius: 8px; font-size: .9rem; color: var(--ink); }
+.slash button.on, .slash button:hover { background: var(--sunken); }
+.slash .si { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 6px; display: grid; place-items: center; font-size: .8rem; font-weight: 700; flex: none; background: var(--surface); }
+.slash .empty { padding: 8px; }
+.slash button.danger { color: var(--warn); }
+.bmenu { width: 220px; max-height: 380px; }
 /* ---------- 내가 만든 페이지 ---------- */
 #pageView { max-width: 760px; margin: 0 auto; width: 100%; }
 .ptitle { width: 100%; border: 0; background: none; font-size: 2rem; font-weight: 800; color: var(--ink); padding: 8px 0; font-family: inherit; letter-spacing: -0.02em; }
@@ -635,10 +698,6 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
   <div class="dr-sec">내 페이지</div>
   <div class="dr-pages"><div id="drawerPages"></div>
     <button type="button" class="nav dim" id="newPageBtn"><span class="ic">＋</span><span class="nt">새 페이지</span></button>
-    <div class="newmenu" id="newMenu" hidden>
-      <button type="button" data-new="note">메모<span>자유롭게 글쓰기</span></button>
-      <button type="button" data-new="check">체크리스트<span>항목 체크·메모</span></button>
-    </div>
   </div>
   <div class="dr-foot" id="drawerFoot"></div>
 </aside>
@@ -835,8 +894,8 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
     <div class="side"><div id="pageView"></div></div>
   </section>
 
-  <!-- 설정 탭: 기기 연동과 백업 -->
-  <section class="pane pane-one" data-pane="settings" aria-label="설정">
+  <!-- 캘린더 설정 -->
+  <section class="pane pane-one" data-pane="calset" aria-label="캘린더 설정">
     <div class="side">
       <div class="card" id="recCard">
         <h2>반복 목표 설정</h2>
@@ -893,6 +952,12 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
         <div id="noteList" style="margin-top: 8px;"></div>
       </div>
 
+    </div>
+  </section>
+
+  <!-- 설정: 앱 전체 -->
+  <section class="pane pane-one" data-pane="settings" aria-label="설정">
+    <div class="side">
       <div class="card" id="syncCard" hidden>
         <h2>기기 연동</h2>
         <div id="syncOut">
@@ -912,6 +977,11 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
           </div>
         </div>
         <p class="err" id="syncErr" role="alert" hidden></p>
+      </div>
+
+      <div class="card">
+        <h2>사이드바</h2>
+        <label class="switchrow"><input type="checkbox" id="wishShow"> 위시리스트 보이기</label>
       </div>
 
       <div class="card">
@@ -952,6 +1022,8 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 <div class="sheet-bg" id="detailBg" hidden>
   <form class="sheet detail" id="detail" role="dialog" aria-modal="true" aria-label="상세"></form>
 </div>
+<div class="slash" id="slash" hidden></div>
+<div class="slash bmenu" id="bmenu" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -1073,7 +1145,7 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (d) { GC.meta = d.sync || null; S.settings = normSettings(d.settings); S.months = d.months && typeof d.months === "object" ? d.months : {}; if (sundayWeeks(S)) persist(); }
+      if (d) { GC.meta = d.sync || null; S.settings = normSettings(d.settings); S.months = d.months && typeof d.months === "object" ? d.months : {}; if (sundayWeeks(S) | migratePages(S)) persist(); }
     } catch (e) {}
   }
   function persist() {
@@ -1087,7 +1159,7 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
     state: () => ({ settings: S.settings, months: S.months }),
     replace(st) {
       S.settings = normSettings(st.settings); S.months = st.months;
-      if (sundayWeeks(S)) setTimeout(() => window.GCSync?.changed(), 0); // the cloud still has Monday weeks
+      if (sundayWeeks(S) | migratePages(S)) setTimeout(() => window.GCSync?.changed(), 0); // the cloud still has the old shapes
       persist();
       if (!S.editing) render(); // a rebuild would break Korean input in progress; finishing the edit redraws anyway
     },
@@ -1823,27 +1895,65 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
       h("div", { class: "acts" }, h("button", { class: "btn", type: "button", text: "취소", onclick: () => { S.wishEdit = null; renderWish(); } }),
         h("button", { class: "primary", type: "submit", text: "저장" })));
   }
-  // ---------- 사이드바 ----------
-  const BUILTIN = [["view", "▦", "캘린더"], ["wish", "♡", "위시리스트"]];
+  // ---------- 사이드바 (노션처럼 트리) ----------
+  let treeOpen;
+  try { treeOpen = new Set(JSON.parse(localStorage.getItem("goal-calendar:tree") || "[]")); } catch (e) { treeOpen = new Set(); }
+  const keepTree = () => { try { localStorage.setItem("goal-calendar:tree", JSON.stringify([...treeOpen])); } catch (e) {} };
+  const wishHidden = () => { try { return localStorage.getItem("goal-calendar:hidewish") === "1"; } catch (e) { return false; } };
+  let menuFor = null, menuArmed = null, renaming = null;
   function go(tab, page) {
-    S.tab = tab; S.page = page || null; S.editing = null; S.wishEdit = null;
+    flushSave();
+    S.tab = tab; S.page = page || null; S.editing = null; S.wishEdit = null; menuFor = null; renaming = null;
     if (!wide.matches) closeDrawer();
+    closeSlash(); closeBlockMenu();
     window.scrollTo(0, 0); render();
   }
-  const navBtn = (icon, text, on, click, dim) => h("button", { type: "button", class: "nav" + (dim ? " dim" : ""), "aria-current": on ? "page" : null, onclick: click },
-    h("span", { class: "ic", text: icon }), h("span", { class: "nt", text }));
-  const pageList = () => [...S.settings.pages].sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+  const pageKids = (pid) => S.settings.pages.filter((p) => (p.parent || null) === pid).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+  function treeRow({ key, depth, icon, text, on, click, kids, menu, plus, dim }) {
+    const open = treeOpen.has(key);
+    const row = h("div", { class: "trow" + (on ? " on" : ""), style: `padding-left: ${depth * 14}px` },
+      kids ? h("button", { type: "button", class: "tg", "aria-label": open ? "접기" : "펼치기", text: open ? "▾" : "▸",
+        onclick: () => { open ? treeOpen.delete(key) : treeOpen.add(key); keepTree(); renderDrawer(); } }) : h("span", { class: "tg sp" }),
+      renaming === key
+        ? (() => { const inp = h("input", { class: "rn", value: text === "제목 없음" ? "" : text, "aria-label": "새 이름", placeholder: "제목 없음" });
+            const done = () => { if (renaming !== key) return; renaming = null; const pg = S.settings.pages.find((x) => x.id === key); if (pg) { pg.title = inp.value.trim(); save(); } else renderDrawer(); };
+            inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(); } if (e.key === "Escape") { renaming = null; renderDrawer(); } });
+            inp.addEventListener("blur", done); setTimeout(() => { inp.focus(); inp.select(); }, 20); return inp; })()
+        : h("button", { type: "button", class: "nav" + (dim ? " dim" : ""), "aria-current": on ? "page" : null, onclick: click },
+            h("span", { class: "ic", text: icon }), h("span", { class: "nt", text })),
+      menu ? h("button", { type: "button", class: "tb", "aria-label": `${text} 메뉴`, text: "⋯", onclick: (e) => { e.stopPropagation(); menuFor = menuFor === key ? null : key; menuArmed = null; renderDrawer(); } }) : null,
+      plus ? h("button", { type: "button", class: "tb", "aria-label": `${text} 안에 페이지 추가`, text: "+", onclick: (e) => { e.stopPropagation(); plus(); } }) : null);
+    const out = [row];
+    if (menu && menuFor === key) out.push(h("div", { class: "tmenu", style: `margin-left: ${depth * 14 + 26}px` }, menu.map(([label, fn, danger]) =>
+      h("button", { type: "button", class: danger ? "danger" : "", text: danger && menuArmed === key ? "정말 지울까요? 한 번 더 누르세요" : label,
+        onclick: (e) => { e.stopPropagation(); if (danger && menuArmed !== key) { menuArmed = key; renderDrawer(); return; } fn(); } }))));
+    return out;
+  }
+  function pageTree(pid, depth) {
+    return pageKids(pid).flatMap((p) => {
+      const kids = pageKids(p.id);
+      const rows = treeRow({ key: p.id, depth, icon: "▤", text: p.title || "제목 없음", dim: !p.title, on: S.tab === "page" && S.page === p.id,
+        click: () => go("page", p.id), kids: kids.length > 0, plus: () => newPage(p.id),
+        menu: [["하위 페이지 추가", () => newPage(p.id)], ["이름 바꾸기", () => { menuFor = null; renaming = p.id; renderDrawer(); }], ["삭제", () => deletePage(p.id), true]] });
+      return treeOpen.has(p.id) ? [...rows, ...pageTree(p.id, depth + 1)] : rows;
+    });
+  }
   function renderDrawer() {
-    $("drawerNav").replaceChildren(...BUILTIN.map(([t, i, n]) => navBtn(i, n, S.tab === t, () => go(t))));
-    $("drawerPages").replaceChildren(...pageList().map((p) => navBtn(p.type === "check" ? "☑" : "≡", p.title || "제목 없음", S.tab === "page" && S.page === p.id, () => go("page", p.id), !p.title)));
-    $("drawerFoot").replaceChildren(navBtn("⚙", "설정", S.tab === "settings", () => go("settings")));
-    const cur = S.tab === "page" ? (S.settings.pages.find((p) => p.id === S.page)?.title || "제목 없음") : { wish: "위시리스트", settings: "설정" }[S.tab] || "목표 캘린더";
+    const nav = [...treeRow({ key: "cal", depth: 0, icon: "▦", text: "캘린더", on: S.tab === "view", click: () => go("view"), kids: true })];
+    if (treeOpen.has("cal")) nav.push(...treeRow({ key: "calset", depth: 1, icon: "⚙", text: "캘린더 설정", on: S.tab === "calset", click: () => go("calset") }));
+    if (!wishHidden()) nav.push(...treeRow({ key: "wish", depth: 0, icon: "♡", text: "위시리스트", on: S.tab === "wish", click: () => go("wish"),
+      menu: [["사이드바에서 숨기기", () => { try { localStorage.setItem("goal-calendar:hidewish", "1"); } catch (e) {} menuFor = null; if (S.tab === "wish") go("view"); else render(); toast("설정에서 다시 보이게 할 수 있어요"); }, true]] }));
+    $("drawerNav").replaceChildren(...nav);
+    $("drawerPages").replaceChildren(...pageTree(null, 0));
+    $("drawerFoot").replaceChildren(...treeRow({ key: "settings", depth: 0, icon: "⚙", text: "설정", on: S.tab === "settings", click: () => go("settings") }));
+    const cur = S.tab === "page" ? (S.settings.pages.find((p) => p.id === S.page)?.title || "제목 없음") : { wish: "위시리스트", settings: "설정", calset: "캘린더 설정" }[S.tab] || "목표 캘린더";
     $("pageName").textContent = cur;
     document.title = cur === "목표 캘린더" ? cur : `${cur} · 목표 캘린더`;
+    if ($("wishShow")) $("wishShow").checked = !wishHidden();
   }
   const isPinned = () => document.body.classList.contains("pinned");
   function openDrawer() { $("drawer").classList.add("open"); if (!wide.matches) $("drawerBg").hidden = false; }
-  function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").hidden = true; $("newMenu").hidden = true; }
+  function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").hidden = true; menuFor = null; }
   function toggleDrawer() {
     if (wide.matches) { // wide screens: keep it docked or hide it
       const on = !isPinned(); document.body.classList.toggle("pinned", on);
@@ -1852,94 +1962,247 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
     }
     $("drawer").classList.contains("open") ? closeDrawer() : openDrawer();
   }
+  function newPage(parent) {
+    const sibs = S.settings.pages.filter((p) => (p.parent || null) === (parent || null));
+    const p = { id: newId(), title: "", parent: parent || null, blocks: [{ id: newId(), type: "text", text: "" }], o: Math.max(0, ...sibs.map((x) => x.o ?? 0)) + 1, created: today() };
+    S.settings.pages.push(p);
+    if (parent) {
+      treeOpen.add(parent); keepTree();
+      const par = S.settings.pages.find((x) => x.id === parent);
+      if (par) { par.blocks ||= []; par.blocks.push({ id: newId(), type: "page", ref: p.id }); } // a link to it inside the parent, like Notion
+    }
+    menuFor = null;
+    persist(); window.GCSync?.changed();
+    go("page", p.id);
+    setTimeout(() => $("pTitle")?.focus(), 60);
+  }
+  function deletePage(id) {
+    const gone = new Set([id]);
+    for (let grew = true; grew;) { grew = false; for (const p of S.settings.pages) if (p.parent && gone.has(p.parent) && !gone.has(p.id)) { gone.add(p.id); grew = true; } }
+    S.settings.pages = S.settings.pages.filter((p) => !gone.has(p.id));
+    for (const p of S.settings.pages) if (Array.isArray(p.blocks)) p.blocks = p.blocks.filter((b) => !(b.type === "page" && gone.has(b.ref)));
+    menuFor = null;
+    if (S.tab === "page" && gone.has(S.page)) { save(); go("view"); } else save();
+    toast(gone.size > 1 ? `페이지 ${gone.size}개를 지웠어요` : "페이지를 지웠어요");
+  }
+  // older pages (memo / checklist) become blocks
+  function migratePages(st) {
+    let changed = false;
+    for (const p of st.settings.pages || []) {
+      if (Array.isArray(p.blocks)) continue;
+      if (p.type === "check") {
+        const items = (st.settings.pitems || []).filter((i) => i.page === p.id).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+        p.blocks = items.map((i) => ({ id: i.id, type: "todo", text: i.title + (i.memo ? ` (${i.memo})` : ""), checked: !!i.done }));
+        st.settings.pitems = (st.settings.pitems || []).filter((i) => i.page !== p.id);
+      } else p.blocks = String(p.body || "").split("\n").map((t) => ({ id: newId(), type: "text", text: t }));
+      if (!p.blocks.length) p.blocks = [{ id: newId(), type: "text", text: "" }];
+      if (p.parent === undefined) p.parent = null;
+      changed = true;
+    }
+    return changed;
+  }
 
-  // ---------- 내가 만든 페이지 ----------
-  let pageSaveT;
-  function saveSoon() { clearTimeout(pageSaveT); pageSaveT = setTimeout(() => { persist(); window.GCSync?.changed(); }, 400); }
+  // ---------- 블록 편집기 ----------
+  const BLOCKS = [["text", "텍스트", "T", "text 텍스트 글 본문"], ["h1", "제목 1", "H1", "h1 heading 제목1 큰"], ["h2", "제목 2", "H2", "h2 heading 제목2 중간"],
+    ["h3", "제목 3", "H3", "h3 heading 제목3 작은"], ["todo", "할 일 목록", "☐", "todo 할일 체크 check 할 일"], ["bullet", "글머리 기호 목록", "•", "bullet 글머리 목록 list 불릿"],
+    ["num", "번호 매기기 목록", "1.", "number numbered 번호 목록"], ["toggle", "토글 목록", "▸", "toggle 토글 접기"], ["quote", "인용", "❝", "quote 인용"],
+    ["divider", "구분선", "—", "divider 구분선 line hr 선"], ["callout", "콜아웃", "💡", "callout 콜아웃 강조 박스"], ["page", "페이지", "▤", "page 페이지 하위 subpage"]];
+  const PH = { text: "'/'를 입력해 블록 고르기", h1: "제목 1", h2: "제목 2", h3: "제목 3", todo: "할 일", bullet: "목록", num: "목록", toggle: "토글", quote: "인용", callout: "내용을 입력하세요" };
+  const LISTY = new Set(["todo", "bullet", "num"]);
+  const curPage = () => S.settings.pages.find((p) => p.id === S.page);
+  const findBlock = (id) => { const p = curPage(); return [p, p ? p.blocks.findIndex((b) => b.id === id) : -1]; };
+  let pageSaveT = 0, savePending = false;
+  function saveSoon() { savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
+  function flushSave() { if (!savePending) return; savePending = false; clearTimeout(pageSaveT); persist(); window.GCSync?.changed(); }
+  const btext = (el) => el.innerText.replace(/\n$/, "");
+  function caretOf(el) {
+    const s = getSelection(); if (!s.rangeCount) return 0;
+    const r = s.getRangeAt(0), pre = r.cloneRange(); pre.selectNodeContents(el); pre.setEnd(r.endContainer, r.endOffset);
+    return pre.toString().length;
+  }
+  function setCaret(el, off) {
+    el.focus();
+    const n = el.firstChild, r = document.createRange();
+    if (n && n.nodeType === 3) r.setStart(n, Math.max(0, Math.min(off === "end" ? n.length : off, n.length))); else r.setStart(el, 0);
+    r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  function focusBlock(id, off) {
+    const wrap = document.querySelector(`#blocks .blk[data-id="${id}"]`); if (!wrap) return;
+    const el = wrap.querySelector(".bt"); el ? setCaret(el, off) : wrap.focus();
+  }
   function renderPage() {
     const box = $("pageView");
     if (S.tab !== "page") { box.dataset.id = ""; return; }
-    const p = S.settings.pages.find((x) => x.id === S.page);
+    const p = curPage();
     if (!p) { S.tab = "view"; box.dataset.id = ""; setTimeout(render, 0); return; }
-    const typing = box.contains(document.activeElement) && box.dataset.id === p.id;
-    if (box.dataset.id !== p.id) {
-      // build once per page so typing is never interrupted
-      box.dataset.id = p.id;
-      const title = h("input", { class: "ptitle", id: "pTitle", placeholder: "제목 없음", "aria-label": "페이지 제목", autocomplete: "off" });
-      title.addEventListener("input", () => { p.title = title.value; renderDrawer(); saveSoon(); });
-      title.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ($("pBody") || $("pAdd"))?.focus(); } });
-      const meta = h("div", { class: "pmeta" }, h("span", { text: p.type === "check" ? "체크리스트" : "메모" }), h("span", { class: "num", text: p.created ? `${md(p.created)} 만듦` : "" }));
-      const parts = [title, meta];
-      if (p.type === "check") {
-        const add = h("input", { id: "pAdd", placeholder: "+ 항목 추가 (Enter)", autocomplete: "off", enterkeyhint: "done", "aria-label": "항목 추가" });
-        add.addEventListener("keydown", (e) => {
-          if (e.key !== "Enter" || e.isComposing) return;
-          e.preventDefault(); const v = add.value.trim(); if (!v) return;
-          const max = Math.max(0, ...S.settings.pitems.filter((i) => i.page === p.id).map((i) => i.o ?? 0));
-          S.settings.pitems.push({ id: newId(), page: p.id, title: v, done: false, memo: null, o: max + 1 });
-          add.value = ""; save();
-        });
-        parts.push(h("div", { class: "add", style: "margin: 0;" }, add), h("div", { id: "pList" }));
-      } else {
-        const body = h("textarea", { class: "pbody", id: "pBody", placeholder: "여기에 자유롭게 적어 보세요…", "aria-label": "본문" });
-        const fit = () => { body.style.height = "auto"; body.style.height = body.scrollHeight + "px"; };
-        body._fit = fit;
-        body.addEventListener("input", () => { p.body = body.value; fit(); saveSoon(); });
-        parts.push(body);
-        setTimeout(fit, 0);
-      }
-      parts.push(h("div", { class: "pdanger" }, delBtn("pg" + p.id, () => {
-        S.settings.pages = S.settings.pages.filter((x) => x.id !== p.id);
-        S.settings.pitems = S.settings.pitems.filter((x) => x.page !== p.id);
-        save(); go("view"); toast("페이지를 지웠어요");
-      }, "페이지 지우기")));
-      box.replaceChildren(...parts);
-    }
-    if (!typing || document.activeElement !== $("pTitle")) $("pTitle").value = p.title || "";
-    if ($("pBody") && document.activeElement !== $("pBody")) { $("pBody").value = p.body || ""; setTimeout(() => $("pBody")?._fit?.(), 0); }
-    const delWrap = box.querySelector(".pdanger");
-    delWrap.replaceChildren(delBtn("pg" + p.id, () => {
-      S.settings.pages = S.settings.pages.filter((x) => x.id !== p.id);
-      S.settings.pitems = S.settings.pitems.filter((x) => x.page !== p.id);
-      save(); go("view"); toast("페이지를 지웠어요");
-    }, "페이지 지우기"));
-    if (p.type === "check") renderChecklist(p);
+    if (!Array.isArray(p.blocks) || !p.blocks.length) p.blocks = [{ id: newId(), type: "text", text: "" }];
+    if (box.dataset.id === p.id && box.contains(document.activeElement)) return; // never interrupt typing
+    box.dataset.id = p.id;
+    const crumbs = []; const seen = new Set();
+    for (let q = p; q && q.parent && !seen.has(q.parent);) { seen.add(q.parent); q = S.settings.pages.find((x) => x.id === q.parent); if (q) crumbs.unshift(q); }
+    const title = h("input", { class: "ptitle", id: "pTitle", placeholder: "제목 없음", autocomplete: "off", "aria-label": "페이지 제목" });
+    title.value = p.title || "";
+    title.addEventListener("input", () => { const pp = curPage(); if (!pp) return; pp.title = title.value; renderDrawer(); saveSoon(); });
+    title.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === "ArrowDown") && !e.isComposing) { e.preventDefault(); focusBlock(curPage().blocks[0].id, 0); } });
+    box.replaceChildren(...[
+      crumbs.length ? h("div", { class: "crumbs" }, crumbs.flatMap((c) => [h("button", { type: "button", text: c.title || "제목 없음", onclick: () => go("page", c.id) }), h("span", { text: "/" })])) : null,
+      title, h("div", { class: "blocks", id: "blocks" }),
+      h("div", { class: "bfill", onclick: clickBelow, title: "눌러서 이어 쓰기" }),
+      h("p", { class: "hint", text: "'/'로 블록 고르기 · '# ' 제목 · '- ' 목록 · '[] ' 할 일 · '1. ' 번호 · '> ' 토글 · '---' 구분선" }),
+    ].filter(Boolean));
+    drawBlocks();
   }
-  function renderChecklist(p) {
-    const items = S.settings.pitems.filter((i) => i.page === p.id).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
-    const row = (it) => {
-      const cb = h("input", { type: "checkbox", class: "ck", "aria-label": it.title + " 완료" });
-      cb.checked = !!it.done;
-      cb.addEventListener("change", () => { it.done = cb.checked; save(); });
-      const editing = S.pEdit === it.id;
-      const r = h("div", { class: "pitem" + (it.done ? " done" : "") },
-        h("label", { class: "ckwrap" }, cb),
-        h("button", { class: "t", type: "button", text: it.title, onclick: () => { S.pEdit = editing ? null : it.id; renderChecklist(p); } }),
-        h("span", { class: "side-r" }, h("button", { class: "mm" + (it.memo ? " has" : ""), type: "button", text: "메모", onclick: () => { S.pEdit = editing ? null : it.id; renderChecklist(p); } }),
-          delBtn("pi" + it.id, () => { S.settings.pitems = S.settings.pitems.filter((x) => x.id !== it.id); save(); }, "지우기")),
-        it.memo && !editing ? h("span", { class: "memo", text: it.memo }) : null);
-      if (!editing) return [r];
-      const t = h("input", { value: it.title, "aria-label": "이름" }), m = h("textarea", { placeholder: "메모", "aria-label": "메모" });
-      m.value = it.memo || "";
-      const f = h("form", { class: "appt-form", onsubmit: (e) => { e.preventDefault(); const v = t.value.trim(); if (v) it.title = v; it.memo = m.value.trim() || null; S.pEdit = null; save(); } },
-        t, m, h("div", { class: "acts" }, h("button", { class: "btn", type: "button", text: "취소", onclick: () => { S.pEdit = null; renderChecklist(p); } }), h("button", { class: "primary", type: "submit", text: "저장" })));
-      setTimeout(() => m.focus(), 30);
-      return [r, f];
+  function drawBlocks() {
+    const p = curPage(), list = $("blocks"); if (!p || !list) return;
+    p.blocks = p.blocks.filter((b) => b.type !== "page" || S.settings.pages.some((x) => x.id === b.ref));
+    if (!p.blocks.length) p.blocks.push({ id: newId(), type: "text", text: "" });
+    let n = 0;
+    list.replaceChildren(...p.blocks.map((b) => { n = b.type === "num" ? n + 1 : 0; return blockEl(b, n); }));
+  }
+  function blockEl(b, num) {
+    const wrap = h("div", { class: "blk b-" + b.type + (b.checked ? " checked" : ""), "data-id": b.id });
+    const handle = h("button", { type: "button", class: "bh", "aria-label": "블록 메뉴", text: "⋮⋮", onclick: (e) => { e.stopPropagation(); openBlockMenu(b.id, handle); } });
+    wrap.append(handle);
+    const solidKeys = (e) => {
+      if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); const [p, i] = findBlock(b.id); p.blocks.splice(i, 1); drawBlocks(); const prev = p.blocks[Math.max(0, i - 1)]; prev && focusBlock(prev.id, "end"); saveSoon(); }
+      if (e.key === "Enter") { e.preventDefault(); const [p, i] = findBlock(b.id); const nb = { id: newId(), type: "text", text: "" }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); }
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const [p, i] = findBlock(b.id); const o = p.blocks[i + (e.key === "ArrowUp" ? -1 : 1)]; o && focusBlock(o.id, e.key === "ArrowUp" ? "end" : 0); }
     };
-    const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
-    $("pList").replaceChildren(h("div", { class: "plist" }, ...(open.length ? open.flatMap(row) : [h("div", { class: "empty", text: done.length ? "모두 끝냈어요!" : "아직 항목이 없어요." })])),
-      done.length ? h("div", { class: "pdone", text: `완료 ${done.length}` }) : null,
-      done.length ? h("div", { class: "plist" }, ...done.flatMap(row)) : null);
+    if (b.type === "divider") { wrap.tabIndex = 0; wrap.append(h("hr")); wrap.addEventListener("keydown", solidKeys); return wrap; }
+    if (b.type === "page") {
+      const pg = S.settings.pages.find((x) => x.id === b.ref);
+      wrap.tabIndex = 0; wrap.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go("page", b.ref); return; } solidKeys(e); });
+      wrap.append(h("button", { type: "button", class: "plink", onclick: () => go("page", b.ref) }, h("span", { class: "ic", text: "▤" }), h("span", { text: pg?.title || "제목 없음" })));
+      return wrap;
+    }
+    if (b.type === "todo") wrap.append(h("button", { type: "button", class: "bcheck", "aria-label": b.checked ? "완료 취소" : "완료", "aria-pressed": String(!!b.checked),
+      onmousedown: (e) => e.preventDefault(), onclick: () => { const [p, i] = findBlock(b.id); p.blocks[i].checked = !p.blocks[i].checked; drawBlocks(); saveSoon(); } }));
+    if (b.type === "bullet") wrap.append(h("span", { class: "bpre", text: "•" }));
+    if (b.type === "num") wrap.append(h("span", { class: "bpre num", text: num + "." }));
+    if (b.type === "callout") wrap.append(h("span", { class: "bpre", text: "💡" }));
+    if (b.type === "toggle") wrap.append(h("button", { type: "button", class: "btog" + (b.open ? " open" : ""), "aria-label": b.open ? "접기" : "펼치기", text: "▸",
+      onmousedown: (e) => e.preventDefault(), onclick: () => { const [p, i] = findBlock(b.id); p.blocks[i].open = !p.blocks[i].open; drawBlocks(); saveSoon(); } }));
+    const t = h("div", { class: "bt", contenteditable: "true", spellcheck: "false", "data-ph": PH[b.type] || "", role: "textbox", "aria-label": (BLOCKS.find((x) => x[0] === b.type) || [])[1] });
+    t.textContent = b.text || "";
+    wrap.append(t);
+    if (b.type === "toggle" && b.open) {
+      const body = h("div", { class: "tbody", contenteditable: "true", "data-ph": "안에 들어갈 내용", role: "textbox", "aria-label": "토글 내용" });
+      body.textContent = b.body || "";
+      body.addEventListener("input", () => { const [p, i] = findBlock(b.id); if (i < 0) return; p.blocks[i].body = btext(body); if (body.innerText === "\n") body.textContent = ""; saveSoon(); });
+      body.addEventListener("paste", plainPaste);
+      wrap.append(body);
+    }
+    t.addEventListener("paste", plainPaste);
+    t.addEventListener("input", (e) => {
+      const [p, i] = findBlock(b.id); if (i < 0) return; const cur = p.blocks[i];
+      if (t.innerText === "\n") t.textContent = "";
+      cur.text = btext(t);
+      if (!e.isComposing && cur.type === "text") {
+        for (const [k, ty] of [["### ", "h3"], ["## ", "h2"], ["# ", "h1"], ["- ", "bullet"], ["* ", "bullet"], ["1. ", "num"], ["[] ", "todo"], ["[ ] ", "todo"], ["> ", "toggle"], ['" ', "quote"]]) {
+          if (cur.text.startsWith(k)) { cur.type = ty; cur.text = cur.text.slice(k.length); if (ty === "todo") cur.checked = false; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
+        }
+        if (cur.text === "---") { cur.type = "divider"; cur.text = ""; const nb = { id: newId(), type: "text", text: "" }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
+      }
+      const off = caretOf(t), upto = cur.text.slice(0, off), si = upto.lastIndexOf("/");
+      if (si >= 0 && (si === 0 || /\s/.test(upto[si - 1])) && !/\s/.test(upto.slice(si + 1)) && upto.length - si <= 16) openSlash(b.id, si, upto.slice(si + 1), t);
+      else closeSlash();
+      saveSoon();
+    });
+    t.addEventListener("keydown", (e) => {
+      if (slash.open && slash.bid === b.id) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); slash.idx = (slash.idx + (e.key === "ArrowDown" ? 1 : -1) + slash.items.length) % Math.max(1, slash.items.length); paintSlash(); return; }
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (slash.items[slash.idx]) pickSlash(slash.items[slash.idx][0]); else closeSlash(); return; }
+        if (e.key === "Escape") { e.preventDefault(); closeSlash(); return; }
+      }
+      if (e.isComposing) return;
+      const [p, i] = findBlock(b.id); if (i < 0) return; const cur = p.blocks[i];
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const text = btext(t), off = caretOf(t);
+        if (!text && cur.type !== "text") { cur.type = "text"; delete cur.checked; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; } // empty list item: leave the list
+        cur.text = text.slice(0, off);
+        const nb = { id: newId(), type: LISTY.has(cur.type) ? cur.type : "text", text: text.slice(off) };
+        if (nb.type === "todo") nb.checked = false;
+        p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
+      }
+      if (e.key === "Backspace" && caretOf(t) === 0 && getSelection().isCollapsed) {
+        e.preventDefault();
+        if (cur.type !== "text") { cur.type = "text"; delete cur.checked; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
+        if (i === 0) return;
+        const prev = p.blocks[i - 1];
+        if (prev.type === "divider" || prev.type === "page") { p.blocks.splice(i - 1, 1); drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
+        const pos = (prev.text || "").length; prev.text = (prev.text || "") + btext(t); p.blocks.splice(i, 1);
+        drawBlocks(); focusBlock(prev.id, pos); saveSoon(); return;
+      }
+      if (e.key === "ArrowUp" && caretOf(t) === 0) { e.preventDefault(); i > 0 ? focusBlock(p.blocks[i - 1].id, "end") : $("pTitle").focus(); }
+      if (e.key === "ArrowDown" && caretOf(t) >= btext(t).length && i < p.blocks.length - 1) { e.preventDefault(); focusBlock(p.blocks[i + 1].id, 0); }
+    });
+    t.addEventListener("blur", () => setTimeout(() => { if (slash.bid === b.id && !$("slash").contains(document.activeElement)) closeSlash(); }, 150));
+    return wrap;
   }
-  function newPage(type) {
-    const max = Math.max(0, ...S.settings.pages.map((p) => p.o ?? 0));
-    const p = { id: newId(), title: "", type, body: "", o: max + 1, created: today() };
-    S.settings.pages.push(p);
-    $("newMenu").hidden = true;
-    persist(); window.GCSync?.changed();
-    go("page", p.id);
-    setTimeout(() => $("pTitle")?.focus(), 50);
+  function plainPaste(e) { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text")); }
+  function clickBelow() {
+    const p = curPage(); if (!p) return;
+    const last = p.blocks[p.blocks.length - 1];
+    if (last && last.type === "text" && !last.text) { focusBlock(last.id, 0); return; }
+    const nb = { id: newId(), type: "text", text: "" }; p.blocks.push(nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon();
   }
+  // "/" menu
+  const slash = { open: false, bid: null, start: 0, query: "", idx: 0, items: [] };
+  function openSlash(bid, start, query, el) {
+    const q = query.toLowerCase();
+    const items = BLOCKS.filter(([, label, , kw]) => !q || label.toLowerCase().includes(q) || kw.toLowerCase().includes(q));
+    if (!items.length && q.length > 3) { closeSlash(); return; }
+    Object.assign(slash, { open: true, bid, start, query, items, idx: Math.min(slash.bid === bid ? slash.idx : 0, Math.max(0, items.length - 1)) });
+    const r = el.getBoundingClientRect(), m = $("slash");
+    m.hidden = false;
+    m.style.left = Math.min(r.left, innerWidth - 270) + "px";
+    m.style.top = (r.bottom + 6 + 300 > innerHeight ? Math.max(8, r.top - 306) : r.bottom + 6) + "px";
+    paintSlash();
+  }
+  function paintSlash() {
+    $("slash").replaceChildren(h("div", { class: "sh", text: "블록" }), ...(slash.items.length ? slash.items.map(([ty, label, ic], k) =>
+      h("button", { type: "button", class: k === slash.idx ? "on" : "", onmousedown: (e) => e.preventDefault(), onclick: () => pickSlash(ty) },
+        h("span", { class: "si", text: ic }), h("span", { text: label }))) : [h("div", { class: "empty", text: "결과 없음" })]));
+    $("slash").querySelector(".on")?.scrollIntoView({ block: "nearest" });
+  }
+  function closeSlash() { slash.open = false; slash.bid = null; const m = $("slash"); if (m) m.hidden = true; }
+  function pickSlash(type) {
+    const [p, i] = findBlock(slash.bid); closeSlash(); if (i < 0) return;
+    const cur = p.blocks[i];
+    cur.text = (cur.text || "").slice(0, slash.start) + (cur.text || "").slice(slash.start + 1 + slash.query.length);
+    if (type === "page") {
+      const sibs = S.settings.pages.filter((x) => x.parent === p.id);
+      const np = { id: newId(), title: "", parent: p.id, blocks: [{ id: newId(), type: "text", text: "" }], o: Math.max(0, ...sibs.map((x) => x.o ?? 0)) + 1, created: today() };
+      S.settings.pages.push(np);
+      const link = { id: newId(), type: "page", ref: np.id };
+      if (cur.text) p.blocks.splice(i + 1, 0, link); else p.blocks.splice(i, 1, link);
+      treeOpen.add(p.id); keepTree();
+      persist(); window.GCSync?.changed();
+      go("page", np.id); setTimeout(() => $("pTitle")?.focus(), 60); return;
+    }
+    cur.type = type;
+    if (type === "todo") cur.checked = false;
+    if (type === "divider") { cur.text = ""; const nb = { id: newId(), type: "text", text: "" }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
+    drawBlocks(); focusBlock(cur.id, "end"); saveSoon();
+  }
+  // ⋮⋮ menu on each block: move, turn into, delete
+  function openBlockMenu(bid, anchor) {
+    const m = $("bmenu"), r = anchor.getBoundingClientRect();
+    const act = (fn) => () => { const [p, i] = findBlock(bid); if (i < 0) return; fn(p, i); closeBlockMenu(); drawBlocks(); saveSoon(); };
+    m.replaceChildren(
+      h("button", { type: "button", text: "↑ 위로 옮기기", onclick: act((p, i) => { if (i > 0) [p.blocks[i - 1], p.blocks[i]] = [p.blocks[i], p.blocks[i - 1]]; }) }),
+      h("button", { type: "button", text: "↓ 아래로 옮기기", onclick: act((p, i) => { if (i < p.blocks.length - 1) [p.blocks[i + 1], p.blocks[i]] = [p.blocks[i], p.blocks[i + 1]]; }) }),
+      h("button", { type: "button", text: "⧉ 복제", onclick: act((p, i) => { if (p.blocks[i].type !== "page") p.blocks.splice(i + 1, 0, { ...p.blocks[i], id: newId() }); }) }),
+      h("div", { class: "sh", text: "전환" }),
+      ...BLOCKS.filter(([ty]) => !["page", "divider"].includes(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { const b = p.blocks[i]; if (b.type === "page" || b.type === "divider") return; b.type = ty; if (ty === "todo") b.checked = !!b.checked; }) },
+        h("span", { class: "si", text: ic }), h("span", { text: label }))),
+      h("button", { type: "button", class: "danger", text: "삭제", onclick: act((p, i) => { p.blocks.splice(i, 1); }) }));
+    m.hidden = false;
+    m.style.left = Math.min(r.left, innerWidth - 230) + "px";
+    m.style.top = Math.min(r.bottom + 4, innerHeight - 380) + "px";
+  }
+  function closeBlockMenu() { const m = $("bmenu"); if (m) m.hidden = true; }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
     $("main").dataset.tab = S.tab;
@@ -1950,7 +2213,7 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
     document.querySelectorAll(".edit-seg button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sec === S.sec)));
     const d = parse(S.sel);
     $("editDate").textContent = `${md(S.sel)} ${DOW[d.getDay()]}요일` + (S.sel === today() ? " · 오늘" : "");
-    if (S.tab === "settings") renderNoteEditor();
+    if (S.tab === "calset") renderNoteEditor();
     document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
   }
   function render() {
@@ -2244,8 +2507,15 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
   $("menuBtn").onclick = toggleDrawer;
   $("drawerClose").onclick = () => { if (wide.matches) toggleDrawer(); else closeDrawer(); };
   $("drawerBg").addEventListener("click", closeDrawer);
-  $("newPageBtn").onclick = () => { $("newMenu").hidden = !$("newMenu").hidden; };
-  document.querySelectorAll("[data-new]").forEach((b) => b.addEventListener("click", () => newPage(b.dataset.new)));
+  $("newPageBtn").onclick = () => newPage(null);
+  $("wishShow").addEventListener("change", () => { try { localStorage.setItem("goal-calendar:hidewish", $("wishShow").checked ? "0" : "1"); } catch (e) {} renderDrawer(); });
+  document.addEventListener("click", (e) => {
+    if (!$("bmenu").hidden && !$("bmenu").contains(e.target) && !e.target.closest(".bh")) closeBlockMenu();
+    if (menuFor && !e.target.closest("#drawer")) { menuFor = null; renderDrawer(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeBlockMenu(); });
+  window.addEventListener("beforeunload", flushSave);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) closeDrawer(); });
   try { if (localStorage.getItem("goal-calendar:pinned") !== "0") document.body.classList.add("pinned"); } catch (e) {}
   document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => {

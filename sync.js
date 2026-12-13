@@ -82,7 +82,7 @@ export function fromDocs(docs) {
       mnotes: getList(st.mnotes).filter((n) => typeof n.month === "number"),
       periods: getList(st.periods).filter((g) => typeof g.start === "string" && typeof g.end === "string"),
       wishes: getList(st.wishes),
-      pages: getList(st.pages).filter((p) => p.type === "note" || p.type === "check"),
+      pages: getList(st.pages),
       pitems: getList(st.pitems).filter((i) => typeof i.page === "string"),
       schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (((g.rep === "m" || g.rep === "y") && typeof g.day === "number") || (g.rep === "n" && typeof g.nth === "number"))),
     },
