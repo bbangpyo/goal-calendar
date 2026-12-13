@@ -587,6 +587,24 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 .slash .empty { padding: 8px; }
 .slash button.danger { color: var(--warn); }
 .bmenu { width: 220px; max-height: 380px; }
+/* indent, selection, drag, formatting */
+.blk { margin-left: calc(var(--ind, 0) * 26px); }
+.blk.selected { background: color-mix(in srgb, var(--todo) 16%, transparent); }
+.blk.dragging { opacity: .35; }
+body.dragging-block, body.dragging-block * { cursor: grabbing !important; user-select: none !important; }
+.blk .bh { touch-action: none; }
+#pageView { position: relative; }
+.side:has(> #pageView) { position: relative; }
+.dropline { position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--todo); pointer-events: none; z-index: 5; }
+#blocks { position: relative; outline: none; }
+.side:has(#blocks) .dropline { margin-top: 0; }
+.bt b, .bt strong { font-weight: 800; }
+.bt code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--sunken); color: var(--warn); padding: 1px 5px; border-radius: 4px; }
+.bt a { color: var(--todo); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tempty { display: block; flex-basis: 100%; margin-left: 26px; border: 0; background: none; color: var(--muted); font-size: .85rem; text-align: left; padding: 2px 0; }
+.fmtbar { position: fixed; z-index: 75; display: flex; gap: 2px; background: var(--ink); color: var(--surface); border-radius: 10px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.fmtbar button { border: 0; background: none; color: inherit; min-width: 32px; height: 30px; border-radius: 7px; font-size: .9rem; padding: 0 8px; }
+.fmtbar button:hover, .fmtbar button.on { background: color-mix(in srgb, var(--surface) 22%, transparent); }
 /* ---------- 표 데이터베이스 ---------- */
 .b-table { display: block; padding-left: 26px; }
 .dbwrap { margin: 6px 0; }
@@ -922,7 +940,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 
   <!-- 내가 만든 페이지 (메모 / 체크리스트) -->
   <section class="pane pane-one" data-pane="page" aria-label="페이지">
-    <div class="side"><div id="pageView"></div></div>
+    <div class="side"><div id="pageView"></div><div class="dropline" id="dropLine" hidden></div></div>
   </section>
 
   <!-- 캘린더 설정 -->
@@ -1062,6 +1080,14 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 </div>
 <div class="sheet-bg" id="detailBg" hidden>
   <form class="sheet detail" id="detail" role="dialog" aria-modal="true" aria-label="상세"></form>
+</div>
+<div class="fmtbar" id="fmtbar" hidden role="toolbar" aria-label="글자 서식">
+  <button type="button" data-f="bold" title="굵게 (⌘B)"><b>B</b></button>
+  <button type="button" data-f="italic" title="기울임 (⌘I)"><i>i</i></button>
+  <button type="button" data-f="underline" title="밑줄 (⌘U)"><u>U</u></button>
+  <button type="button" data-f="strikeThrough" title="취소선 (⌘⇧S)"><s>S</s></button>
+  <button type="button" data-f="code" title="코드 (⌘E)">&lt;/&gt;</button>
+  <button type="button" data-f="link" title="링크 (⌘K)">링크</button>
 </div>
 <div class="slash" id="slash" hidden></div>
 <div class="slash bmenu" id="bmenu" hidden></div>
@@ -2054,7 +2080,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const curPage = () => S.settings.pages.find((p) => p.id === S.page);
   const findBlock = (id) => { const p = curPage(); return [p, p ? p.blocks.findIndex((b) => b.id === id) : -1]; };
   let pageSaveT = 0, savePending = false;
-  function saveSoon() { histRecord(); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
+  function saveSoon(typing) { histRecord(typing === true); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
   function flushSave() { if (!savePending) return; savePending = false; clearTimeout(pageSaveT); persist(); window.GCSync?.changed(); }
   const btext = (el) => el.innerText.replace(/\n$/, "");
   function caretOf(el) {
@@ -2064,8 +2090,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
   function setCaret(el, off) {
     el.focus();
-    const n = el.firstChild, r = document.createRange();
-    if (n && n.nodeType === 3) r.setStart(n, Math.max(0, Math.min(off === "end" ? n.length : off, n.length))); else r.setStart(el, 0);
+    let r;
+    if (off === "end") { r = document.createRange(); r.selectNodeContents(el); r.collapse(false); }
+    else r = textRange(el, off, off);
     r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   }
   function focusBlock(id, off) {
@@ -2080,9 +2107,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     return { cols: [c1, c2, c3], rows: [0, 1, 2].map(() => ({ id: newId(), cells: {} })), sort: null };
   }
   // change the live block (the one in S, not a copy from an older draw)
-  function dbUpdate(bid, fn, redraw) {
+  function dbUpdate(bid, fn, redraw, typing) {
     const [p, i] = findBlock(bid); if (i < 0) return;
-    fn(p.blocks[i]); saveSoon();
+    fn(p.blocks[i]); saveSoon(typing === true);
     if (redraw) drawBlocks();
   }
   const cellVal = (row, col) => row.cells?.[col.id];
@@ -2110,7 +2137,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       for (const c of b.cols) {
         const v = cellVal(r, c);
         if (c.type === "number" && v !== "" && v != null && !isNaN(Number(v))) sums[c.id] = (sums[c.id] || 0) + Number(v);
-        const set = (val) => dbUpdate(b.id, (blk) => { const row = blk.rows.find((x) => x.id === r.id); if (row) { row.cells ||= {}; row.cells[c.id] = val; } });
+        const set = (val, typing) => dbUpdate(b.id, (blk) => { const row = blk.rows.find((x) => x.id === r.id); if (row) { row.cells ||= {}; row.cells[c.id] = val; } }, false, typing);
         let inp;
         if (c.type === "check") {
           inp = h("input", { type: "checkbox", "aria-label": c.name }); inp.checked = !!v;
@@ -2120,7 +2147,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
             list: c.type === "select" ? "dl-" + c.id : null, spellcheck: "false" });
           inp.addEventListener("input", () => {
             const val = c.type === "number" ? inp.value.replace(/[^0-9.-]/g, "") : inp.value;
-            set(val);
+            set(val, true);
             if (c.type === "number") paintSums(b.id);
           });
           inp.addEventListener("change", () => { if (c.type === "select") drawBlocks(); }); // new tag joins the list
@@ -2203,12 +2230,13 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const hist = { pid: null, stack: [], redo: [], t: 0 };
   const snapOf = (p) => JSON.stringify({ title: p.title || "", blocks: p.blocks || [] });
   function histReset(p) { hist.pid = p.id; hist.stack = [snapOf(p)]; hist.redo = []; hist.t = 0; }
-  function histRecord() {
+  function histRecord(typing) {
     const p = curPage(); if (!p || hist.pid !== p.id) return;
     const s = snapOf(p), top = hist.stack.length - 1;
     if (hist.stack[top] === s) return;
     const now = Date.now();
-    if (now - hist.t < 800 && hist.stack.length > 1) hist.stack[top] = s; else hist.stack.push(s); // typing in a burst = one step
+    if (typing && hist.typing && now - hist.t < 800 && hist.stack.length > 1) hist.stack[top] = s; else hist.stack.push(s); // a burst of typing = one step
+    hist.typing = typing;
     hist.t = now; hist.redo = [];
     if (hist.stack.length > 200) hist.stack.shift();
   }
@@ -2262,31 +2290,98 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     for (let q = p; q && q.parent && !seen.has(q.parent);) { seen.add(q.parent); q = S.settings.pages.find((x) => x.id === q.parent); if (q) crumbs.unshift(q); }
     const title = h("input", { class: "ptitle", id: "pTitle", placeholder: "제목 없음", autocomplete: "off", "aria-label": "페이지 제목" });
     title.value = p.title || "";
-    title.addEventListener("input", () => { const pp = curPage(); if (!pp) return; pp.title = title.value; renderDrawer(); saveSoon(); });
+    title.addEventListener("input", () => { const pp = curPage(); if (!pp) return; pp.title = title.value; renderDrawer(); saveSoon(true); });
     title.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === "ArrowDown") && !e.isComposing) { e.preventDefault(); focusBlock(curPage().blocks[0].id, 0); } });
     box.replaceChildren(...[
       crumbs.length ? h("div", { class: "crumbs" }, crumbs.flatMap((c) => [h("button", { type: "button", text: c.title || "제목 없음", onclick: () => go("page", c.id) }), h("span", { text: "/" })])) : null,
-      title, h("div", { class: "blocks", id: "blocks" }),
+      title, h("div", { class: "blocks", id: "blocks", tabindex: "-1" }, ),
       h("div", { class: "bfill", onclick: clickBelow, title: "눌러서 이어 쓰기" }),
-      h("p", { class: "hint", text: "'/'로 블록 고르기 · '# ' 제목 · '- ' 목록 · '[] ' 할 일 · '1. ' 번호 · '> ' 토글 · '---' 구분선" }),
+      h("p", { class: "hint", text: "'/' 블록 · '# ' 제목 · '- ' 목록 · '[] ' 할 일 · '> ' 토글 · Tab 들여쓰기 · 글자 드래그 → 서식 · ⋮⋮ 끌어서 옮기기 · Esc 블록 선택" }),
     ].filter(Boolean));
     drawBlocks();
   }
   function drawBlocks() {
     const p = curPage(), list = $("blocks"); if (!p || !list) return;
     if (!p.blocks.length) p.blocks.push({ id: newId(), type: "text", text: "" });
-    let n = 0;
-    list.replaceChildren(...p.blocks.filter((b) => b.type !== "page" || S.settings.pages.some((x) => x.id === b.ref && !x.trashed))
-      .map((b) => { n = b.type === "num" ? n + 1 : 0; return blockEl(b, n); }));
+    // numbering per depth, and blocks inside a closed toggle stay hidden
+    const counters = [], out = [];
+    let hideBelow = null;
+    for (const b of p.blocks) {
+      const ind = b.indent || 0;
+      if (hideBelow != null && ind > hideBelow) continue;
+      hideBelow = null;
+      if (b.type === "page" && !S.settings.pages.some((x) => x.id === b.ref && !x.trashed)) continue;
+      counters.length = ind + 1;
+      counters[ind] = b.type === "num" ? (counters[ind] || 0) + 1 : 0;
+      out.push(blockEl(b, counters[ind]));
+      if (b.type === "toggle" && !b.open) hideBelow = ind;
+    }
+    list.replaceChildren(...out);
+    paintSel();
+  }
+  // ---- rich text: only b / i / u / s / code / links are kept ----
+  const TAGS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", STRIKE: "s", DEL: "s", CODE: "code", A: "a" };
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  function clean(html) {
+    const tpl = document.createElement("template"); tpl.innerHTML = html;
+    const walk = (node) => {
+      let s = "";
+      for (const n of node.childNodes) {
+        if (n.nodeType === 3) { s += esc(n.nodeValue); continue; }
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === "BR") { s += "\n"; continue; }
+        const inner = walk(n), tag = TAGS[n.tagName];
+        if (n.tagName === "DIV" || n.tagName === "P") s += (s && !s.endsWith("\n") ? "\n" : "") + inner;
+        else if (tag === "a") { const u = safeLink(n.getAttribute("href")); s += u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner; }
+        else if (tag) s += inner ? `<${tag}>${inner}</${tag}>` : "";
+        else s += inner;
+      }
+      return s;
+    };
+    let out = walk(tpl.content), prev;
+    do { prev = out; out = out.replace(/<\/(b|i|u|s|code)><\1>/g, ""); } while (out !== prev); // <b>a</b><b>b</b> → <b>ab</b>
+    return out;
+  }
+  const styled = (el) => !!el.querySelector("b,i,u,s,code,a,strong,em,strike,del");
+  // keep a block's plain text and (if any) its formatting in step with what is on screen
+  function readBlock(el, blk) { blk.text = btext(el); if (styled(el)) blk.html = clean(el.innerHTML); else delete blk.html; }
+  function textRange(el, a, b) {
+    const r = document.createRange(), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let pos = 0, n, sa = false;
+    r.setStart(el, 0); r.setEnd(el, el.childNodes.length);
+    while ((n = w.nextNode())) {
+      const len = n.nodeValue.length;
+      if (!sa && a <= pos + len) { r.setStart(n, a - pos); sa = true; }
+      if (b <= pos + len) { r.setEnd(n, b - pos); break; }
+      pos += len;
+    }
+    return r;
+  }
+  function deleteText(el, a, b) { textRange(el, a, b).deleteContents(); }
+  const htmlOf = (blk) => blk.html ?? esc(blk.text || "");
+  function indentOf(b) { return b.indent || 0; }
+  // a block plus everything nested under it
+  function groupEnd(blocks, i) { const base = indentOf(blocks[i]); let j = i + 1; while (j < blocks.length && indentOf(blocks[j]) > base) j++; return j; }
+  function shiftIndent(p, i, d) {
+    const end = groupEnd(p.blocks, i), max = i > 0 ? indentOf(p.blocks[i - 1]) + 1 : 0;
+    const now = indentOf(p.blocks[i]), to = Math.max(0, Math.min(now + d, max, 8));
+    if (to === now) return false;
+    for (let k = i; k < end; k++) p.blocks[k].indent = Math.max(0, indentOf(p.blocks[k]) + (to - now));
+    return true;
   }
   function blockEl(b, num) {
-    const wrap = h("div", { class: "blk b-" + b.type + (b.checked ? " checked" : ""), "data-id": b.id });
-    const handle = h("button", { type: "button", class: "bh", "aria-label": "블록 메뉴", text: "⋮⋮", onclick: (e) => { e.stopPropagation(); openBlockMenu(b.id, handle); } });
+    const ind = indentOf(b);
+    const wrap = h("div", { class: "blk b-" + b.type + (b.checked ? " checked" : ""), "data-id": b.id, style: `--ind: ${ind}` });
+    const handle = h("button", { type: "button", class: "bh", "aria-label": "블록 메뉴 (끌어서 옮기기)", title: "끌어서 옮기기 · 눌러서 메뉴", text: "⋮⋮",
+      onclick: (e) => { e.stopPropagation(); if (dragB.moved) return; openBlockMenu(b.id, handle); } });
+    handle.addEventListener("pointerdown", (e) => startBlockDrag(e, b.id));
     wrap.append(handle);
+    wrap.addEventListener("mousedown", (e) => { if (e.shiftKey && !e.target.closest(".bh")) { e.preventDefault(); extendSel(b.id); } });
     const solidKeys = (e) => {
       if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); const [p, i] = findBlock(b.id); p.blocks.splice(i, 1); drawBlocks(); const prev = p.blocks[Math.max(0, i - 1)]; prev && focusBlock(prev.id, "end"); saveSoon(); }
-      if (e.key === "Enter") { e.preventDefault(); const [p, i] = findBlock(b.id); const nb = { id: newId(), type: "text", text: "" }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); }
-      if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const [p, i] = findBlock(b.id); const o = p.blocks[i + (e.key === "ArrowUp" ? -1 : 1)]; o && focusBlock(o.id, e.key === "ArrowUp" ? "end" : 0); }
+      if (e.key === "Enter") { e.preventDefault(); const [p, i] = findBlock(b.id); const nb = { id: newId(), type: "text", text: "", indent: ind }; p.blocks.splice(groupEnd(p.blocks, i), 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); }
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); moveFocus(b.id, e.key === "ArrowUp" ? -1 : 1); }
+      if (e.key === "Escape") { e.preventDefault(); selectOnly(b.id); }
     };
     if (b.type === "table") { wrap.append(tableEl(b)); return wrap; }
     if (b.type === "divider") { wrap.tabIndex = 0; wrap.append(h("hr")); wrap.addEventListener("keydown", solidKeys); return wrap; }
@@ -2298,36 +2393,39 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     }
     if (b.type === "todo") wrap.append(h("button", { type: "button", class: "bcheck", "aria-label": b.checked ? "완료 취소" : "완료", "aria-pressed": String(!!b.checked),
       onmousedown: (e) => e.preventDefault(), onclick: () => { const [p, i] = findBlock(b.id); p.blocks[i].checked = !p.blocks[i].checked; drawBlocks(); saveSoon(); } }));
-    if (b.type === "bullet") wrap.append(h("span", { class: "bpre", text: "•" }));
-    if (b.type === "num") wrap.append(h("span", { class: "bpre num", text: num + "." }));
+    if (b.type === "bullet") wrap.append(h("span", { class: "bpre", text: ["•", "◦", "▪"][ind % 3] }));
+    if (b.type === "num") wrap.append(h("span", { class: "bpre num", text: (ind % 3 === 1 ? String.fromCharCode(96 + Math.min(num, 26)) : ind % 3 === 2 ? ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"][num - 1] || num : num) + "." }));
     if (b.type === "callout") wrap.append(h("span", { class: "bpre", text: "💡" }));
-    if (b.type === "toggle") wrap.append(h("button", { type: "button", class: "btog" + (b.open ? " open" : ""), "aria-label": b.open ? "접기" : "펼치기", text: "▸",
+    if (b.type === "toggle") wrap.append(h("button", { type: "button", class: "btog" + (b.open ? " open" : ""), "aria-label": b.open ? "접기" : "펼치기", "aria-expanded": String(!!b.open), text: "▸",
       onmousedown: (e) => e.preventDefault(), onclick: () => { const [p, i] = findBlock(b.id); p.blocks[i].open = !p.blocks[i].open; drawBlocks(); saveSoon(); } }));
     const t = h("div", { class: "bt", contenteditable: "true", spellcheck: "false", "data-ph": PH[b.type] || "", role: "textbox", "aria-label": (BLOCKS.find((x) => x[0] === b.type) || [])[1] });
-    t.textContent = b.text || "";
+    if (b.html) t.innerHTML = clean(b.html); else t.textContent = b.text || "";
     wrap.append(t);
-    if (b.type === "toggle" && b.open) {
+    if (b.type === "toggle" && b.open && b.body) { // older toggles kept their inside as one text
       const body = h("div", { class: "tbody", contenteditable: "true", "data-ph": "안에 들어갈 내용", role: "textbox", "aria-label": "토글 내용" });
       body.textContent = b.body || "";
       body.addEventListener("input", () => { const [p, i] = findBlock(b.id); if (i < 0) return; p.blocks[i].body = btext(body); if (body.innerText === "\n") body.textContent = ""; saveSoon(); });
       body.addEventListener("paste", plainPaste);
       wrap.append(body);
     }
+    if (b.type === "toggle" && b.open && !b.body && !hasKids(b.id)) wrap.append(h("button", { type: "button", class: "tempty", text: "빈 토글이에요. 눌러서 안에 블록 추가",
+      onclick: () => { const [p, i] = findBlock(b.id); const nb = { id: newId(), type: "text", text: "", indent: ind + 1 }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); } }));
     t.addEventListener("paste", plainPaste);
+    t.addEventListener("click", (e) => { const a = e.target.closest("a"); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); } });
     t.addEventListener("input", (e) => {
       const [p, i] = findBlock(b.id); if (i < 0) return; const cur = p.blocks[i];
       if (t.innerText === "\n") t.textContent = "";
-      cur.text = btext(t);
+      readBlock(t, cur);
       if (!e.isComposing && cur.type === "text") {
         for (const [k, ty] of [["### ", "h3"], ["## ", "h2"], ["# ", "h1"], ["- ", "bullet"], ["* ", "bullet"], ["1. ", "num"], ["[] ", "todo"], ["[ ] ", "todo"], ["> ", "toggle"], ['" ', "quote"]]) {
-          if (cur.text.startsWith(k)) { cur.type = ty; cur.text = cur.text.slice(k.length); if (ty === "todo") cur.checked = false; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
+          if (cur.text.startsWith(k)) { deleteText(t, 0, k.length); readBlock(t, cur); cur.type = ty; if (ty === "todo") cur.checked = false; if (ty === "toggle") cur.open = true; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
         }
-        if (cur.text === "---") { cur.type = "divider"; cur.text = ""; const nb = { id: newId(), type: "text", text: "" }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
+        if (cur.text === "---") { cur.type = "divider"; cur.text = ""; delete cur.html; const nb = { id: newId(), type: "text", text: "", indent: ind }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
       }
       const off = caretOf(t), upto = cur.text.slice(0, off), si = upto.lastIndexOf("/");
       if (si >= 0 && (si === 0 || /\s/.test(upto[si - 1])) && !/\s/.test(upto.slice(si + 1)) && upto.length - si <= 16) openSlash(b.id, si, upto.slice(si + 1), t);
       else closeSlash();
-      saveSoon();
+      saveSoon(true);
     });
     t.addEventListener("keydown", (e) => {
       if (slash.open && slash.bid === b.id) {
@@ -2336,30 +2434,181 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         if (e.key === "Escape") { e.preventDefault(); closeSlash(); return; }
       }
       if (e.isComposing) return;
+      const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+      if (mod && !e.altKey) { // formatting shortcuts
+        const cmd = !e.shiftKey && { b: "bold", i: "italic", u: "underline", e: "code", k: "link" }[k] || (e.shiftKey && k === "s" && "strikeThrough");
+        if (cmd) { e.preventDefault(); fmt(cmd, t); return; }
+      }
       const [p, i] = findBlock(b.id); if (i < 0) return; const cur = p.blocks[i];
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Tab") { e.preventDefault(); readBlock(t, cur); const off = caretOf(t); if (shiftIndent(p, i, e.shiftKey ? -1 : 1)) { drawBlocks(); focusBlock(cur.id, off); saveSoon(); } return; }
+      if (e.key === "Escape") { e.preventDefault(); readBlock(t, cur); t.blur(); selectOnly(cur.id); return; }
+      if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); document.execCommand("insertText", false, "\n"); return; }
+      if (e.key === "Enter") {
         e.preventDefault();
         const text = btext(t), off = caretOf(t);
-        if (!text && cur.type !== "text") { cur.type = "text"; delete cur.checked; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; } // empty list item: leave the list
-        cur.text = text.slice(0, off);
-        const nb = { id: newId(), type: LISTY.has(cur.type) ? cur.type : "text", text: text.slice(off) };
+        if (!text && cur.type !== "text") { // empty list item: step out
+          if (indentOf(cur) > 0 && LISTY.has(cur.type)) shiftIndent(p, i, -1); else { cur.type = "text"; delete cur.checked; }
+          drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return;
+        }
+        // split at the caret, keeping formatting on both sides
+        const sel = getSelection(), r = sel.rangeCount ? sel.getRangeAt(0) : textRange(t, off, off);
+        const tail = document.createRange(); tail.setStart(r.endContainer, r.endOffset); tail.setEnd(t, t.childNodes.length);
+        const box = document.createElement("div"); box.append(tail.extractContents());
+        readBlock(t, cur);
+        const nb = { id: newId(), type: LISTY.has(cur.type) ? cur.type : "text", text: box.textContent, indent: indentOf(cur) };
+        if (styled(box)) nb.html = clean(box.innerHTML);
         if (nb.type === "todo") nb.checked = false;
-        p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
+        let at = i + 1;
+        if (cur.type === "toggle") { cur.open = true; nb.indent = indentOf(cur) + 1; } // inside the toggle, like Notion
+        else at = cur.type === "text" || LISTY.has(cur.type) ? i + 1 : i + 1;
+        p.blocks.splice(at, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
       }
       if (e.key === "Backspace" && caretOf(t) === 0 && getSelection().isCollapsed) {
         e.preventDefault();
+        readBlock(t, cur);
         if (cur.type !== "text") { cur.type = "text"; delete cur.checked; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
+        if (indentOf(cur) > 0) { shiftIndent(p, i, -1); drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
         if (i === 0) return;
         const prev = p.blocks[i - 1];
-        if (prev.type === "divider" || prev.type === "page") { p.blocks.splice(i - 1, 1); drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
-        const pos = (prev.text || "").length; prev.text = (prev.text || "") + btext(t); p.blocks.splice(i, 1);
-        drawBlocks(); focusBlock(prev.id, pos); saveSoon(); return;
+        if (["divider", "page", "table"].includes(prev.type)) { p.blocks.splice(i - 1, 1); drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
+        const pos = (prev.text || "").length;
+        if (prev.html || cur.html) prev.html = htmlOf(prev) + htmlOf(cur);
+        prev.text = (prev.text || "") + (cur.text || "");
+        p.blocks.splice(i, 1); drawBlocks(); focusBlock(prev.id, pos); saveSoon(); return;
       }
-      if (e.key === "ArrowUp" && caretOf(t) === 0) { e.preventDefault(); i > 0 ? focusBlock(p.blocks[i - 1].id, "end") : $("pTitle").focus(); }
-      if (e.key === "ArrowDown" && caretOf(t) >= btext(t).length && i < p.blocks.length - 1) { e.preventDefault(); focusBlock(p.blocks[i + 1].id, 0); }
+      if (e.key === "ArrowUp" && !e.shiftKey && caretOf(t) === 0) { e.preventDefault(); moveFocus(cur.id, -1); }
+      if (e.key === "ArrowDown" && !e.shiftKey && caretOf(t) >= btext(t).length) { e.preventDefault(); moveFocus(cur.id, 1); }
+      if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.shiftKey && (caretOf(t) === 0 || caretOf(t) >= btext(t).length)) {
+        e.preventDefault(); readBlock(t, cur); t.blur(); selectOnly(cur.id); extendSel(neighbour(cur.id, e.key === "ArrowUp" ? -1 : 1) || cur.id);
+      }
     });
     t.addEventListener("blur", () => setTimeout(() => { if (slash.bid === b.id && !$("slash").contains(document.activeElement)) closeSlash(); }, 150));
     return wrap;
+  }
+  const hasKids = (id) => { const p = curPage(), i = p.blocks.findIndex((b) => b.id === id); return i >= 0 && groupEnd(p.blocks, i) > i + 1; };
+  const visibleIds = () => [...document.querySelectorAll("#blocks > .blk")].map((el) => el.dataset.id);
+  const neighbour = (id, d) => { const v = visibleIds(), k = v.indexOf(id); return v[k + d]; };
+  function moveFocus(id, d) { const n = neighbour(id, d); if (n) focusBlock(n, d < 0 ? "end" : 0); else if (d < 0) $("pTitle").focus(); }
+
+  // ---- formatting toolbar ----
+  function fmt(cmd, el) {
+    el = el || getSelection().anchorNode?.parentElement?.closest(".bt");
+    if (!el) return;
+    document.execCommand("styleWithCSS", false, false);
+    if (cmd === "code") {
+      const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return;
+      const r = s.getRangeAt(0), inCode = r.commonAncestorContainer.parentElement?.closest("code");
+      if (inCode && el.contains(inCode)) inCode.replaceWith(...inCode.childNodes);
+      else { const c = document.createElement("code"); c.append(r.extractContents()); r.insertNode(c); s.removeAllRanges(); const nr = document.createRange(); nr.selectNodeContents(c); s.addRange(nr); }
+      el.dispatchEvent(new Event("input"));
+    } else if (cmd === "link") {
+      const s = getSelection(); if (!s.rangeCount || s.isCollapsed) { toast("링크로 만들 글자를 먼저 골라 주세요"); return; }
+      const keep = s.getRangeAt(0).cloneRange();
+      const url = safeLink(prompt("링크 주소 (예: naver.com)") || "");
+      s.removeAllRanges(); s.addRange(keep);
+      if (url) document.execCommand("createLink", false, url); else document.execCommand("unlink");
+    } else document.execCommand(cmd);
+    paintFmtBar();
+  }
+  function paintFmtBar() {
+    const bar = $("fmtbar"), s = getSelection();
+    const el = s.rangeCount && !s.isCollapsed ? s.anchorNode?.parentElement?.closest?.("#blocks .bt") : null;
+    if (!el || S.tab !== "page") { bar.hidden = true; return; }
+    const r = s.getRangeAt(0).getBoundingClientRect();
+    if (!r.width && !r.height) { bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.style.left = Math.max(8, Math.min(r.left + r.width / 2 - bar.offsetWidth / 2, innerWidth - bar.offsetWidth - 8)) + "px";
+    bar.style.top = (r.top - bar.offsetHeight - 8 < 56 ? r.bottom + 8 : r.top - bar.offsetHeight - 8) + "px";
+    for (const btn of bar.querySelectorAll("[data-f]")) { const f = btn.dataset.f; let on = false; try { on = ["bold", "italic", "underline", "strikeThrough"].includes(f) && document.queryCommandState(f); } catch (e) {} btn.classList.toggle("on", on); }
+  }
+
+  // ---- drag a block (and what is nested under it) to a new place ----
+  const dragB = { id: null, pid: null, y: 0, moved: false, to: null };
+  function startBlockDrag(e, id) {
+    if (e.button > 0) return;
+    dragB.id = id; dragB.pid = e.pointerId; dragB.y = e.clientY; dragB.moved = false; dragB.to = null;
+    try { e.target.setPointerCapture?.(e.pointerId); } catch (x) {}
+  }
+  window.addEventListener("pointermove", (e) => {
+    if (dragB.pid !== e.pointerId || !dragB.id) return;
+    if (!dragB.moved && Math.abs(e.clientY - dragB.y) < 5) return;
+    if (!dragB.moved) { dragB.moved = true; closeBlockMenu(); dragGroup().forEach((id) => document.querySelector(`#blocks .blk[data-id="${id}"]`)?.classList.add("dragging")); document.body.classList.add("dragging-block"); }
+    const moving = new Set(dragGroup());
+    const els = [...document.querySelectorAll("#blocks > .blk")].filter((el) => !moving.has(el.dataset.id));
+    let before = null;
+    for (const el of els) { const r = el.getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { before = el; break; } }
+    dragB.to = before ? before.dataset.id : "end";
+    const line = $("dropLine"), box = $("blocks").getBoundingClientRect(), base = line.parentElement.getBoundingClientRect();
+    const y = before ? before.getBoundingClientRect().top : (els.length ? els[els.length - 1].getBoundingClientRect().bottom : box.top);
+    line.hidden = false; line.style.top = (y - base.top - 1) + "px"; line.style.left = (box.left - base.left) + "px"; line.style.width = box.width + "px"; line.style.right = "auto";
+  });
+  window.addEventListener("pointerup", (e) => {
+    if (dragB.pid !== e.pointerId || !dragB.id) return;
+    const moved = dragB.moved, to = dragB.to;
+    dragB.pid = null; $("dropLine").hidden = true; document.body.classList.remove("dragging-block");
+    document.querySelectorAll("#blocks .dragging").forEach((el) => el.classList.remove("dragging"));
+    if (moved && to) {
+      const p = curPage(), ids = new Set(dragGroup()), grp = p.blocks.filter((b) => ids.has(b.id)), rest = p.blocks.filter((b) => !ids.has(b.id));
+      let at = to === "end" ? rest.length : rest.findIndex((b) => b.id === to);
+      if (at < 0) at = rest.length;
+      const prevInd = at > 0 ? indentOf(rest[at - 1]) : -1, base = indentOf(grp[0]), d = Math.min(0, prevInd + 1 - base);
+      grp.forEach((b) => { b.indent = Math.max(0, indentOf(b) + d); });
+      rest.splice(at, 0, ...grp); p.blocks = rest;
+      drawBlocks(); saveSoon();
+    }
+    setTimeout(() => { dragB.moved = false; dragB.id = null; }, 0);
+  });
+  // the dragged block with its nested blocks, or the whole selection when it is part of it
+  function dragGroup() {
+    const p = curPage(), i = p.blocks.findIndex((b) => b.id === dragB.id); if (i < 0) return [];
+    if (selIds.has(dragB.id)) return selGroupIds();
+    return p.blocks.slice(i, groupEnd(p.blocks, i)).map((b) => b.id);
+  }
+
+  // ---- selecting several blocks ----
+  const selIds = new Set(); let selAnchor = null;
+  function paintSel() { document.querySelectorAll("#blocks > .blk").forEach((el) => el.classList.toggle("selected", selIds.has(el.dataset.id))); }
+  function selectOnly(id) { selIds.clear(); selIds.add(id); selAnchor = id; paintSel(); $("blocks").focus({ preventScroll: true }); }
+  function extendSel(id) {
+    const p = curPage(); if (!p) return;
+    const anchor = selAnchor || document.activeElement?.closest?.(".blk")?.dataset.id || id;
+    const a = p.blocks.findIndex((b) => b.id === anchor), z = p.blocks.findIndex((b) => b.id === id); if (a < 0 || z < 0) return;
+    selIds.clear(); for (let k = Math.min(a, z); k <= Math.max(a, z); k++) selIds.add(p.blocks[k].id);
+    selAnchor = anchor; document.activeElement?.blur?.(); paintSel(); $("blocks").focus({ preventScroll: true });
+  }
+  function clearSel() { if (!selIds.size) return; selIds.clear(); selAnchor = null; paintSel(); }
+  // selected blocks plus anything nested under them, in page order
+  function selGroupIds() {
+    const p = curPage(), out = new Set();
+    p.blocks.forEach((b, i) => { if (selIds.has(b.id)) for (let k = i; k < groupEnd(p.blocks, i); k++) out.add(p.blocks[k].id); });
+    return p.blocks.filter((b) => out.has(b.id)).map((b) => b.id);
+  }
+  function selText() {
+    const p = curPage(), ids = new Set(selGroupIds());
+    return p.blocks.filter((b) => ids.has(b.id)).map((b) => "  ".repeat(indentOf(b)) + ({ bullet: "- ", num: "1. ", todo: b.checked ? "[x] " : "[ ] ", h1: "# ", h2: "## ", h3: "### ", quote: "> ", divider: "---" }[b.type] || "") + (b.text || "")).join("\n");
+  }
+  function onSelKey(e) {
+    if (S.tab !== "page" || !selIds.size || e.target.closest?.(".bt, input, textarea")) return;
+    const p = curPage(), mod = e.metaKey || e.ctrlKey;
+    if (e.key === "Escape") { clearSel(); return; }
+    if (e.key === "Backspace" || e.key === "Delete") {
+      e.preventDefault(); const ids = new Set(selGroupIds()), first = p.blocks.findIndex((b) => ids.has(b.id));
+      p.blocks = p.blocks.filter((b) => !ids.has(b.id)); clearSel(); drawBlocks(); saveSoon();
+      const near = p.blocks[Math.max(0, first - 1)]; near && focusBlock(near.id, "end"); return;
+    }
+    if (e.key === "Tab") { e.preventDefault(); p.blocks.forEach((b, i) => { if (selIds.has(b.id)) shiftIndent(p, i, e.shiftKey ? -1 : 1); }); drawBlocks(); saveSoon(); return; }
+    if (mod && e.key.toLowerCase() === "c") { e.preventDefault(); navigator.clipboard?.writeText(selText()).then(() => toast("복사했어요")).catch(() => {}); return; }
+    if (mod && e.key.toLowerCase() === "d") {
+      e.preventDefault(); const ids = selGroupIds(), last = p.blocks.findIndex((b) => b.id === ids[ids.length - 1]);
+      const copies = p.blocks.filter((b) => ids.includes(b.id)).filter((b) => b.type !== "page").map((b) => ({ ...JSON.parse(JSON.stringify(b)), id: newId() }));
+      p.blocks.splice(last + 1, 0, ...copies); drawBlocks(); saveSoon(); return;
+    }
+    if (mod && e.key.toLowerCase() === "a") { e.preventDefault(); p.blocks.forEach((b) => selIds.add(b.id)); paintSel(); return; }
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault(); const v = visibleIds(), cur = [...selIds].pop(), n = v[v.indexOf(cur) + (e.key === "ArrowUp" ? -1 : 1)];
+      if (!n) return; if (e.shiftKey) extendSel(n); else selectOnly(n); return;
+    }
+    if (e.key === "Enter") { e.preventDefault(); const id = [...selIds][0]; clearSel(); focusBlock(id, "end"); }
   }
   function plainPaste(e) { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text")); }
   function clickBelow() {
@@ -2390,8 +2639,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   function closeSlash() { slash.open = false; slash.bid = null; const m = $("slash"); if (m) m.hidden = true; }
   function pickSlash(type) {
     const [p, i] = findBlock(slash.bid); closeSlash(); if (i < 0) return;
-    const cur = p.blocks[i];
-    cur.text = (cur.text || "").slice(0, slash.start) + (cur.text || "").slice(slash.start + 1 + slash.query.length);
+    const cur = p.blocks[i], el = document.querySelector(`#blocks .blk[data-id="${cur.id}"] .bt`);
+    if (el) { deleteText(el, slash.start, slash.start + 1 + slash.query.length); readBlock(el, cur); }
+    else cur.text = (cur.text || "").slice(0, slash.start) + (cur.text || "").slice(slash.start + 1 + slash.query.length);
     if (type === "page") {
       const sibs = S.settings.pages.filter((x) => x.parent === p.id);
       const np = { id: newId(), title: "", parent: p.id, blocks: [{ id: newId(), type: "text", text: "" }], o: Math.max(0, ...sibs.map((x) => x.o ?? 0)) + 1, created: today() };
@@ -2411,21 +2661,31 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     }
     cur.type = type;
     if (type === "todo") cur.checked = false;
-    if (type === "divider") { cur.text = ""; const nb = { id: newId(), type: "text", text: "" }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
+    if (type === "toggle") cur.open = true;
+    if (type === "divider") { cur.text = ""; delete cur.html; const nb = { id: newId(), type: "text", text: "" }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
     drawBlocks(); focusBlock(cur.id, "end"); saveSoon();
   }
   // ⋮⋮ menu on each block: move, turn into, delete
   function openBlockMenu(bid, anchor) {
     const m = $("bmenu"), r = anchor.getBoundingClientRect();
     const act = (fn) => () => { const [p, i] = findBlock(bid); if (i < 0) return; fn(p, i); closeBlockMenu(); drawBlocks(); saveSoon(); };
+    const many = selIds.has(bid) && selIds.size > 1;
     m.replaceChildren(
-      h("button", { type: "button", text: "↑ 위로 옮기기", onclick: act((p, i) => { if (i > 0) [p.blocks[i - 1], p.blocks[i]] = [p.blocks[i], p.blocks[i - 1]]; }) }),
-      h("button", { type: "button", text: "↓ 아래로 옮기기", onclick: act((p, i) => { if (i < p.blocks.length - 1) [p.blocks[i + 1], p.blocks[i]] = [p.blocks[i], p.blocks[i + 1]]; }) }),
+      h("button", { type: "button", text: "↑ 위로 옮기기", onclick: act((p, i) => {
+        if (i === 0) return; let j = i - 1; while (j > 0 && indentOf(p.blocks[j]) > indentOf(p.blocks[i])) j--;
+        const g = p.blocks.splice(i, groupEnd(p.blocks, i) - i); p.blocks.splice(j, 0, ...g); }) }),
+      h("button", { type: "button", text: "↓ 아래로 옮기기", onclick: act((p, i) => {
+        const e = groupEnd(p.blocks, i); if (e >= p.blocks.length) return; const ne = groupEnd(p.blocks, e);
+        const g = p.blocks.splice(i, e - i); p.blocks.splice(ne - g.length, 0, ...g); }) }),
+      h("button", { type: "button", text: "→ 들여쓰기 (Tab)", onclick: act((p, i) => { shiftIndent(p, i, 1); }) }),
+      h("button", { type: "button", text: "← 내어쓰기 (⇧Tab)", onclick: act((p, i) => { shiftIndent(p, i, -1); }) }),
       h("button", { type: "button", text: "⧉ 복제", onclick: act((p, i) => { if (p.blocks[i].type !== "page") p.blocks.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(p.blocks[i])), id: newId() }); }) }),
       h("div", { class: "sh", text: "전환" }),
-      ...BLOCKS.filter(([ty]) => !["page", "divider", "table"].includes(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { const b = p.blocks[i]; if (b.type === "page" || b.type === "divider" || b.type === "table") return; b.type = ty; if (ty === "todo") b.checked = !!b.checked; }) },
+      ...BLOCKS.filter(([ty]) => !["page", "divider", "table"].includes(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { for (const b of many ? p.blocks.filter((x) => selIds.has(x.id)) : [p.blocks[i]]) { if (b.type === "page" || b.type === "divider" || b.type === "table") continue; b.type = ty; if (ty === "todo") b.checked = !!b.checked; if (ty === "toggle") b.open = true; } }) },
         h("span", { class: "si", text: ic }), h("span", { text: label }))),
-      h("button", { type: "button", class: "danger", text: "삭제", onclick: act((p, i) => { p.blocks.splice(i, 1); }) }));
+      h("button", { type: "button", class: "danger", text: many ? `선택한 ${selIds.size}개 삭제` : "삭제", onclick: act((p, i) => {
+        if (many) { const ids = new Set(selGroupIds()); p.blocks = p.blocks.filter((b) => !ids.has(b.id)); clearSel(); } else p.blocks.splice(i, groupEnd(p.blocks, i) - i);
+      }) }));
     m.hidden = false;
     m.style.left = Math.min(r.left, innerWidth - 230) + "px";
     m.style.top = Math.min(r.bottom + 4, innerHeight - 380) + "px";
@@ -2742,6 +3002,11 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     emptyArmed = false; $("trashEmpty").textContent = "휴지통 비우기";
     purgePages(new Set(S.settings.pages.filter((p) => p.trashed).map((p) => p.id))); save(); toast("휴지통을 비웠어요");
   };
+  document.querySelectorAll("#fmtbar [data-f]").forEach((b) => { b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", () => fmt(b.dataset.f)); });
+  document.addEventListener("selectionchange", () => requestAnimationFrame(paintFmtBar));
+  document.addEventListener("keydown", onSelKey);
+  document.addEventListener("mousedown", (e) => { if (selIds.size && !e.shiftKey && !e.target.closest("#bmenu, .bh")) clearSel(); });
+  window.addEventListener("scroll", () => { if (!$("fmtbar").hidden) paintFmtBar(); }, { passive: true });
   // ⌘Z / ⌘⇧Z (Ctrl on Windows) inside a page
   document.addEventListener("keydown", (e) => {
     if (S.tab !== "page" || !(e.metaKey || e.ctrlKey) || e.altKey) return;
