@@ -41,6 +41,8 @@
   --todo-bg: #EEF3FE;
   --appt: #C2410C;       /* 일정 = 주황 */
   --appt-bg: #FFF0E6;
+  --wish: #DB2777;       /* 위시리스트 = 분홍 */
+  --wish-bg: #FDEEF5;
   --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", system-ui, sans-serif;
   --tabbar: 58px;
   color-scheme: light;
@@ -49,7 +51,7 @@
   :root {
     --bg: #121212; --surface: #121212; --sunken: #1E1E1E; --ink: #F2F2F2; --muted: #7E7E7E; --line: #262626; --line-strong: #4A4A4A;
     --done: #F2F2F2; --on-done: #121212; --track: #2E2E2E; --week: #4ADE80; --week-bg: #15261B; --rec: #F2F2F2; --rec-bg: #1F1F1F; --warn: #FF6B5E;
-    --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; --todo: #6EA8FE; --todo-bg: #16233A; --appt: #FB923C; --appt-bg: #2E1D10; color-scheme: dark;
+    --today: #FF6B5E; --on-today: #121212; --sel: #FF6B5E; --row: #1F1F1F; --todo: #6EA8FE; --todo-bg: #16233A; --appt: #FB923C; --appt-bg: #2E1D10; --wish: #F472B6; --wish-bg: #2D1424; color-scheme: dark;
   }
 }
 [hidden] { display: none !important; }
@@ -466,6 +468,27 @@ ul.list .empty { background: none; }
 .keys { display: none; width: 100%; text-align: right; font-size: .7rem; color: var(--muted); }
 .keys kbd { font-family: inherit; font-size: .68rem; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; margin: 0 1px; color: var(--ink); }
 @media (min-width: 920px) and (hover: hover) { .keys { display: block; } }
+/* ---------- 위시리스트 ---------- */
+#wishCard h2 { color: var(--wish); }
+.wish-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 6px 0 12px; }
+.wish-top .sum b { font-size: 1.5rem; font-weight: 800; color: var(--wish); }
+.wish-top .sum span { display: block; font-size: .75rem; color: var(--muted); }
+.wseg { display: grid; grid-template-columns: 1fr 1fr; background: var(--sunken); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+.wseg button { border: 0; background: none; border-radius: 8px; padding: 7px 0; font-size: .88rem; color: var(--muted); font-weight: 600; }
+.wseg button[aria-pressed="true"] { background: var(--surface); color: var(--wish); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.wish { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; background: var(--wish-bg); border-radius: 12px; padding: 6px 6px 6px 2px; min-height: 52px; }
+.wish .ckwrap { grid-row: 1 / span 2; }
+.wish .ck:checked { background: var(--wish); border-color: var(--wish); }
+.wish .wt { border: 0; background: none; padding: 0; text-align: left; font-size: 1rem; font-weight: 600; color: var(--wish); overflow-wrap: anywhere; }
+.wish.got .wt { color: var(--muted); text-decoration: line-through; }
+.wish .wm { grid-column: 2; font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-width: 0; }
+.wish .wm a { color: var(--wish); font-weight: 600; text-decoration: none; }
+.wish .wm .memo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.wish .side-r { grid-row: 1 / span 2; grid-column: 3; display: flex; align-items: center; gap: 4px; }
+.wish .price { font-weight: 700; color: var(--ink); font-size: .9rem; white-space: nowrap; }
+#wishList { display: grid; gap: 6px; }
+#wishForm .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pane[data-pane="wish"] .card { max-width: 640px; margin: 0 auto; width: 100%; }
 /* ---------- 추가·편집 탭 ---------- */
 #main[data-tab="edit"] .card { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
 #main[data-tab="edit"] .side .card + .card, #main[data-tab="edit"] #cards .card { border-top: 1px solid var(--line); padding-top: 16px; }
@@ -532,7 +555,7 @@ ul.list .empty { background: none; }
 #syncEmail { overflow-wrap: anywhere; }
 
 /* tab bar */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(2, 1fr);
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr);
   background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -710,6 +733,36 @@ ul.list .empty { background: none; }
     </div>
   </section>
 
+  <!-- 위시리스트 탭 -->
+  <section class="pane pane-one" data-pane="wish" aria-label="위시리스트">
+    <div class="side">
+      <div class="card" id="wishCard">
+        <h2>위시리스트</h2>
+        <div class="sub">갖고 싶은 것을 적어 두고, 사면 체크해요</div>
+        <div class="wish-top">
+          <div class="sum"><b class="num" id="wishSum">0원</b><span id="wishSumLbl">사고 싶은 것 합계</span></div>
+        </div>
+        <form class="appt-form" id="wishForm" novalidate style="margin: 0 0 14px;">
+          <div class="add" style="margin: 0;">
+            <input id="wishInput" placeholder="갖고 싶은 것 (예: 에어팟)" autocomplete="off" enterkeyhint="done" aria-label="위시리스트 이름">
+            <button class="primary" type="submit">추가</button>
+          </div>
+          <button class="linkbtn" type="button" id="wishMore" style="color: var(--wish);">+ 가격·링크·메모 (선택)</button>
+          <div id="wishDetail" hidden>
+            <div class="row2"><input id="wishPrice" inputmode="numeric" placeholder="가격 (원)" aria-label="가격" autocomplete="off">
+              <input id="wishLink" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="링크 (선택)" aria-label="링크" autocomplete="off"></div>
+            <textarea id="wishMemo" placeholder="메모" aria-label="메모" style="width: 100%; margin-top: 8px;"></textarea>
+          </div>
+        </form>
+        <div class="wseg" role="group" aria-label="보기">
+          <button type="button" data-w="want" aria-pressed="true"></button>
+          <button type="button" data-w="got" aria-pressed="false"></button>
+        </div>
+        <div id="wishList"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- 설정 탭: 기기 연동과 백업 -->
   <section class="pane pane-one" data-pane="settings" aria-label="설정">
     <div class="side">
@@ -805,6 +858,8 @@ ul.list .empty { background: none; }
 <nav class="tabbar" role="tablist" aria-label="화면">
   <button role="tab" data-tab="view" aria-selected="true">
     <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>캘린더</button>
+  <button role="tab" data-tab="wish" aria-selected="false">
+    <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>위시리스트</button>
   <button role="tab" data-tab="settings" aria-selected="false">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
 </nav>
@@ -884,7 +939,7 @@ ul.list .empty { background: none; }
 
   // ---------- state ----------
   const S = {
-    settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [] },
+    settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [] },
     months: {},
     view: mKey(today()),
     sel: today(),
@@ -907,6 +962,7 @@ ul.list .empty { background: none; }
     monthly: Array.isArray(d?.monthly) ? d.monthly : [],
     appts: Array.isArray(d?.appts) ? d.appts : [],
     periods: Array.isArray(d?.periods) ? d.periods : [],
+    wishes: Array.isArray(d?.wishes) ? d.wishes : [],
     mnotes: Array.isArray(d?.mnotes) ? d.mnotes : [],
     yearly: Array.isArray(d?.yearly) ? d.yearly : [],
   });
@@ -1649,6 +1705,50 @@ ul.list .empty { background: none; }
       row(`${Number(mk.slice(5))}월 목표`, "var(--week)", perItems("m", mk), "goal", true),
       row(`${yk}년 목표`, "var(--week)", perItems("y", yk), "goal", true));
   }
+  // ---------- 위시리스트 ----------
+  const won = (n) => Number(n || 0).toLocaleString("ko-KR") + "원";
+  const toPrice = (v) => { const n = Number(String(v || "").replace(/[^0-9]/g, "")); return n > 0 ? n : null; };
+  const safeLink = (v) => { const t = String(v || "").trim(); if (!t) return null; const u = /^https?:\/\//i.test(t) ? t : "https://" + t; return /^https:\/\//i.test(u) ? u : null; };
+  function renderWish() {
+    const all = S.settings.wishes, want = all.filter((w) => !w.got), got = all.filter((w) => w.got);
+    const view = S.wishView || "want";
+    $("wishSum").textContent = won(want.reduce((a, w) => a + (w.price || 0), 0));
+    document.querySelectorAll(".wseg button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.w === view));
+      b.textContent = b.dataset.w === "want" ? `사고 싶은 것 ${want.length}` : `산 것 ${got.length}`;
+    });
+    const list = (view === "want" ? want : got).slice().sort((a, b) => view === "got" ? String(b.gotAt || "").localeCompare(String(a.gotAt || "")) : (a.o ?? 0) - (b.o ?? 0)); // newest first
+    $("wishList").replaceChildren(...(list.length ? list.flatMap((w) => {
+      const cb = h("input", { type: "checkbox", class: "ck", "aria-label": `${w.title} 샀어요` });
+      cb.checked = !!w.got;
+      cb.addEventListener("change", () => { w.got = cb.checked; w.gotAt = cb.checked ? today() : null; save(); if (cb.checked) toast("산 것으로 옮겼어요"); });
+      const link = safeLink(w.link);
+      const meta = [w.got && w.gotAt ? h("span", { class: "num", text: `${md(w.gotAt)}에 삼` }) : null,
+        link ? h("a", { href: link, target: "_blank", rel: "noopener noreferrer", text: "링크 열기 ↗" }) : null,
+        w.memo ? h("span", { class: "memo", text: w.memo }) : null].filter(Boolean);
+      const row = h("div", { class: "wish" + (w.got ? " got" : "") },
+        h("label", { class: "ckwrap" }, cb),
+        h("button", { class: "wt", type: "button", text: w.title, onclick: () => { S.wishEdit = S.wishEdit === w.id ? null : w.id; renderWish(); } }),
+        h("span", { class: "side-r" }, w.price ? h("span", { class: "price num", text: won(w.price) }) : null,
+          delBtn("w" + w.id, () => { S.settings.wishes = S.settings.wishes.filter((x) => x.id !== w.id); save(); }, "지우기")),
+        meta.length ? h("span", { class: "wm" }, meta) : null);
+      return S.wishEdit === w.id ? [row, wishEditor(w)] : [row];
+    }) : [h("div", { class: "empty", text: view === "want" ? "아직 없어요. 위에 갖고 싶은 걸 적어 보세요." : "아직 산 게 없어요." })]));
+  }
+  function wishEditor(w) {
+    const f = { title: h("input", { value: w.title, "aria-label": "이름" }), price: h("input", { value: w.price || "", inputmode: "numeric", placeholder: "가격 (원)", "aria-label": "가격" }),
+      link: h("input", { value: w.link || "", placeholder: "링크", "aria-label": "링크" }), memo: h("textarea", { placeholder: "메모", "aria-label": "메모" }) };
+    f.memo.value = w.memo || "";
+    return h("form", { class: "appt-form", onsubmit: (e) => {
+        e.preventDefault();
+        const t = f.title.value.trim(); if (t) w.title = t;
+        w.price = toPrice(f.price.value); w.link = f.link.value.trim() || null; w.memo = f.memo.value.trim() || null;
+        S.wishEdit = null; save();
+      } },
+      f.title, h("div", { class: "row2" }, f.price, f.link), f.memo,
+      h("div", { class: "acts" }, h("button", { class: "btn", type: "button", text: "취소", onclick: () => { S.wishEdit = null; renderWish(); } }),
+        h("button", { class: "primary", type: "submit", text: "저장" })));
+  }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
     $("main").dataset.tab = S.tab;
@@ -1664,7 +1764,7 @@ ul.list .empty { background: none; }
   }
   function render() {
     rendering = true;
-    try { renderTabs(); renderCalendar(); renderDay(); renderEvents(); renderAppts(); renderWeek(); renderPer("m"); renderPer("y"); renderSettings(); renderHeader(); }
+    try { renderTabs(); renderCalendar(); renderDay(); renderEvents(); renderAppts(); renderWeek(); renderPer("m"); renderPer("y"); renderWish(); renderSettings(); renderHeader(); }
     finally { rendering = false; S.pop = null; }
     const f = $("edit-field");
     if (f && document.activeElement !== f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -1843,6 +1943,16 @@ ul.list .empty { background: none; }
     for (const id of ["apptInput", "apptTime", "apptPlace", "apptMemo"]) $(id).value = "";
     $("apptRep").value = ""; save();
   });
+  $("wishMore").onclick = () => { const d = $("wishDetail"); d.hidden = !d.hidden; $("wishMore").textContent = d.hidden ? "+ 가격·링크·메모 (선택)" : "− 상세 닫기"; };
+  $("wishForm").addEventListener("submit", (e) => {
+    e.preventDefault(); const v = $("wishInput").value.trim(); if (!v) { $("wishInput").focus(); return; }
+    const top = Math.min(0, ...S.settings.wishes.map((w) => (typeof w.o === "number" ? w.o : 0)));
+    S.settings.wishes.push({ id: newId(), o: top - 1, title: v, price: toPrice($("wishPrice").value), link: $("wishLink").value.trim() || null,
+      memo: $("wishMemo").value.trim() || null, got: false, gotAt: null, created: today() });
+    for (const id of ["wishInput", "wishPrice", "wishLink", "wishMemo"]) $(id).value = "";
+    S.wishView = "want"; save();
+  });
+  document.querySelectorAll(".wseg button").forEach((b) => b.addEventListener("click", () => { S.wishView = b.dataset.w; S.wishEdit = null; renderWish(); }));
   $("noteAdd").addEventListener("submit", (e) => {
     e.preventDefault(); const v = $("noteInput").value.trim(); if (!v) return;
     const m = Number($("noteMonth").value), once = $("noteRep").value !== "every", y = once ? Number($("noteRep").value) : null;
