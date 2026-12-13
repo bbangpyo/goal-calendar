@@ -44,7 +44,8 @@
   --wish: #DB2777;       /* 위시리스트 = 분홍 */
   --wish-bg: #FDEEF5;
   --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", system-ui, sans-serif;
-  --tabbar: 58px;
+  --tabbar: 0px;   /* bottom tab bar replaced by the side menu */
+  --drawer: 264px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -489,6 +490,58 @@ ul.list .empty { background: none; }
 #wishList { display: grid; gap: 6px; }
 #wishForm .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pane[data-pane="wish"] .card { max-width: 640px; margin: 0 auto; width: 100%; }
+/* ---------- 왼쪽 사이드바 (노션처럼) ---------- */
+.tabbar { display: none !important; }
+.menu-btn { border: 0; background: none; width: 38px; height: 38px; border-radius: 10px; font-size: 1.25rem; color: var(--ink); margin-left: -6px; flex: none; }
+.menu-btn:hover { background: var(--sunken); }
+header.top .in > .ttl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drawer { position: fixed; top: 0; bottom: 0; left: 0; width: var(--drawer); z-index: 60; background: var(--sunken); border-right: 1px solid var(--line);
+  transform: translateX(-102%); transition: transform .22s cubic-bezier(.22,.8,.3,1); display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 8px calc(env(safe-area-inset-bottom, 0px) + 10px) calc(env(safe-area-inset-left, 0px) + 8px); }
+.drawer.open { transform: none; box-shadow: 8px 0 30px rgba(0,0,0,.18); }
+.drawer-bg { position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.3); animation: fadein .15s ease-out; }
+.dr-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 10px; }
+.dr-head b { font-size: 1rem; }
+.dr-head button { border: 0; background: none; width: 32px; height: 32px; border-radius: 8px; font-size: 1.1rem; color: var(--muted); }
+.dr-head button:hover, .nav:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.dr-sec { font-size: .72rem; color: var(--muted); font-weight: 600; padding: 12px 10px 4px; }
+.nav { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; border-radius: 8px; padding: 8px 10px; font-size: .95rem; text-align: left; color: var(--ink); }
+.nav .ic { width: 20px; text-align: center; flex: none; color: var(--muted); font-size: .95rem; }
+.nav .nt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav[aria-current="page"] { background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 700; }
+.nav.dim .nt { color: var(--muted); }
+#drawerNav, #drawerPages { display: grid; gap: 1px; }
+.dr-pages { flex: 1; overflow: auto; min-height: 0; }
+.newmenu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 4px; }
+.newmenu button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 4px; font-size: .85rem; font-weight: 600; display: grid; gap: 2px; }
+.newmenu button span { font-size: .7rem; color: var(--muted); font-weight: 400; }
+.dr-foot { border-top: 1px solid var(--line); padding-top: 6px; }
+@media (min-width: 920px) {
+  body.pinned .drawer { transform: none; box-shadow: none; }
+  body.pinned .drawer-bg { display: none; }
+  body.pinned .layout, body.pinned header.top { padding-left: calc(var(--drawer) + 16px); }
+  body.pinned .layout { max-width: none; }
+  body.pinned header.top .in { max-width: none !important; }
+}
+/* ---------- 내가 만든 페이지 ---------- */
+#pageView { max-width: 760px; margin: 0 auto; width: 100%; }
+.ptitle { width: 100%; border: 0; background: none; font-size: 2rem; font-weight: 800; color: var(--ink); padding: 8px 0; font-family: inherit; letter-spacing: -0.02em; }
+.ptitle:focus { outline: none; }
+.ptitle::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.pmeta { font-size: .78rem; color: var(--muted); margin-bottom: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.pbody { width: 100%; min-height: 50vh; border: 0; background: none; color: var(--ink); font: inherit; font-size: 1.02rem; line-height: 1.75; resize: none; padding: 0; overflow: hidden; }
+.pbody:focus { outline: none; }
+.pbody::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.plist { display: grid; gap: 6px; margin-top: 10px; }
+.pitem { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 6px; background: var(--row); border-radius: 12px; padding: 4px 6px 4px 0; min-height: 48px; }
+.pitem .ckwrap { grid-row: 1 / span 2; }
+.pitem .t { border: 0; background: none; text-align: left; padding: 6px 0; font-size: 1rem; color: var(--ink); overflow-wrap: anywhere; }
+.pitem.done .t { color: var(--muted); text-decoration: line-through; }
+.pitem .memo { grid-column: 2; font-size: .78rem; color: var(--muted); padding-bottom: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pitem .side-r { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: 4px; align-items: center; }
+.pdone { font-size: .78rem; color: var(--muted); margin: 14px 0 2px; font-weight: 600; }
+.pdanger { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
 /* ---------- 추가·편집 탭 ---------- */
 #main[data-tab="edit"] .card { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
 #main[data-tab="edit"] .side .card + .card, #main[data-tab="edit"] #cards .card { border-top: 1px solid var(--line); padding-top: 16px; }
@@ -575,9 +628,23 @@ ul.list .empty { background: none; }
 </style>
 </head>
 <body>
+<div class="drawer-bg" id="drawerBg" hidden></div>
+<aside class="drawer" id="drawer" aria-label="메뉴">
+  <div class="dr-head"><b>목표 캘린더</b><button type="button" id="drawerClose" aria-label="메뉴 닫기" title="메뉴 닫기">«</button></div>
+  <div id="drawerNav"></div>
+  <div class="dr-sec">내 페이지</div>
+  <div class="dr-pages"><div id="drawerPages"></div>
+    <button type="button" class="nav dim" id="newPageBtn"><span class="ic">＋</span><span class="nt">새 페이지</span></button>
+    <div class="newmenu" id="newMenu" hidden>
+      <button type="button" data-new="note">메모<span>자유롭게 글쓰기</span></button>
+      <button type="button" data-new="check">체크리스트<span>항목 체크·메모</span></button>
+    </div>
+  </div>
+  <div class="dr-foot" id="drawerFoot"></div>
+</aside>
 <header class="top">
   <div class="in">
-    <h1>목표 캘린더</h1>
+    <div class="ttl"><button type="button" class="menu-btn" id="menuBtn" aria-label="메뉴 열기" aria-controls="drawer">☰</button><h1 id="pageName">목표 캘린더</h1></div>
     <div class="todaychip" aria-live="polite"><span>오늘</span><div class="ring" id="todayRing"></div><b class="num" id="todayPct">–</b></div>
   </div>
 </header>
@@ -763,6 +830,11 @@ ul.list .empty { background: none; }
     </div>
   </section>
 
+  <!-- 내가 만든 페이지 (메모 / 체크리스트) -->
+  <section class="pane pane-one" data-pane="page" aria-label="페이지">
+    <div class="side"><div id="pageView"></div></div>
+  </section>
+
   <!-- 설정 탭: 기기 연동과 백업 -->
   <section class="pane pane-one" data-pane="settings" aria-label="설정">
     <div class="side">
@@ -939,7 +1011,7 @@ ul.list .empty { background: none; }
 
   // ---------- state ----------
   const S = {
-    settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [] },
+    settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [], pages: [], pitems: [] },
     months: {},
     view: mKey(today()),
     sel: today(),
@@ -963,6 +1035,8 @@ ul.list .empty { background: none; }
     appts: Array.isArray(d?.appts) ? d.appts : [],
     periods: Array.isArray(d?.periods) ? d.periods : [],
     wishes: Array.isArray(d?.wishes) ? d.wishes : [],
+    pages: Array.isArray(d?.pages) ? d.pages : [],
+    pitems: Array.isArray(d?.pitems) ? d.pitems : [],
     mnotes: Array.isArray(d?.mnotes) ? d.mnotes : [],
     yearly: Array.isArray(d?.yearly) ? d.yearly : [],
   });
@@ -1749,6 +1823,123 @@ ul.list .empty { background: none; }
       h("div", { class: "acts" }, h("button", { class: "btn", type: "button", text: "취소", onclick: () => { S.wishEdit = null; renderWish(); } }),
         h("button", { class: "primary", type: "submit", text: "저장" })));
   }
+  // ---------- 사이드바 ----------
+  const BUILTIN = [["view", "▦", "캘린더"], ["wish", "♡", "위시리스트"]];
+  function go(tab, page) {
+    S.tab = tab; S.page = page || null; S.editing = null; S.wishEdit = null;
+    if (!wide.matches) closeDrawer();
+    window.scrollTo(0, 0); render();
+  }
+  const navBtn = (icon, text, on, click, dim) => h("button", { type: "button", class: "nav" + (dim ? " dim" : ""), "aria-current": on ? "page" : null, onclick: click },
+    h("span", { class: "ic", text: icon }), h("span", { class: "nt", text }));
+  const pageList = () => [...S.settings.pages].sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+  function renderDrawer() {
+    $("drawerNav").replaceChildren(...BUILTIN.map(([t, i, n]) => navBtn(i, n, S.tab === t, () => go(t))));
+    $("drawerPages").replaceChildren(...pageList().map((p) => navBtn(p.type === "check" ? "☑" : "≡", p.title || "제목 없음", S.tab === "page" && S.page === p.id, () => go("page", p.id), !p.title)));
+    $("drawerFoot").replaceChildren(navBtn("⚙", "설정", S.tab === "settings", () => go("settings")));
+    const cur = S.tab === "page" ? (S.settings.pages.find((p) => p.id === S.page)?.title || "제목 없음") : { wish: "위시리스트", settings: "설정" }[S.tab] || "목표 캘린더";
+    $("pageName").textContent = cur;
+    document.title = cur === "목표 캘린더" ? cur : `${cur} · 목표 캘린더`;
+  }
+  const isPinned = () => document.body.classList.contains("pinned");
+  function openDrawer() { $("drawer").classList.add("open"); if (!wide.matches) $("drawerBg").hidden = false; }
+  function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").hidden = true; $("newMenu").hidden = true; }
+  function toggleDrawer() {
+    if (wide.matches) { // wide screens: keep it docked or hide it
+      const on = !isPinned(); document.body.classList.toggle("pinned", on);
+      try { localStorage.setItem("goal-calendar:pinned", on ? "1" : "0"); } catch (e) {}
+      return;
+    }
+    $("drawer").classList.contains("open") ? closeDrawer() : openDrawer();
+  }
+
+  // ---------- 내가 만든 페이지 ----------
+  let pageSaveT;
+  function saveSoon() { clearTimeout(pageSaveT); pageSaveT = setTimeout(() => { persist(); window.GCSync?.changed(); }, 400); }
+  function renderPage() {
+    const box = $("pageView");
+    if (S.tab !== "page") { box.dataset.id = ""; return; }
+    const p = S.settings.pages.find((x) => x.id === S.page);
+    if (!p) { S.tab = "view"; box.dataset.id = ""; setTimeout(render, 0); return; }
+    const typing = box.contains(document.activeElement) && box.dataset.id === p.id;
+    if (box.dataset.id !== p.id) {
+      // build once per page so typing is never interrupted
+      box.dataset.id = p.id;
+      const title = h("input", { class: "ptitle", id: "pTitle", placeholder: "제목 없음", "aria-label": "페이지 제목", autocomplete: "off" });
+      title.addEventListener("input", () => { p.title = title.value; renderDrawer(); saveSoon(); });
+      title.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ($("pBody") || $("pAdd"))?.focus(); } });
+      const meta = h("div", { class: "pmeta" }, h("span", { text: p.type === "check" ? "체크리스트" : "메모" }), h("span", { class: "num", text: p.created ? `${md(p.created)} 만듦` : "" }));
+      const parts = [title, meta];
+      if (p.type === "check") {
+        const add = h("input", { id: "pAdd", placeholder: "+ 항목 추가 (Enter)", autocomplete: "off", enterkeyhint: "done", "aria-label": "항목 추가" });
+        add.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" || e.isComposing) return;
+          e.preventDefault(); const v = add.value.trim(); if (!v) return;
+          const max = Math.max(0, ...S.settings.pitems.filter((i) => i.page === p.id).map((i) => i.o ?? 0));
+          S.settings.pitems.push({ id: newId(), page: p.id, title: v, done: false, memo: null, o: max + 1 });
+          add.value = ""; save();
+        });
+        parts.push(h("div", { class: "add", style: "margin: 0;" }, add), h("div", { id: "pList" }));
+      } else {
+        const body = h("textarea", { class: "pbody", id: "pBody", placeholder: "여기에 자유롭게 적어 보세요…", "aria-label": "본문" });
+        const fit = () => { body.style.height = "auto"; body.style.height = body.scrollHeight + "px"; };
+        body._fit = fit;
+        body.addEventListener("input", () => { p.body = body.value; fit(); saveSoon(); });
+        parts.push(body);
+        setTimeout(fit, 0);
+      }
+      parts.push(h("div", { class: "pdanger" }, delBtn("pg" + p.id, () => {
+        S.settings.pages = S.settings.pages.filter((x) => x.id !== p.id);
+        S.settings.pitems = S.settings.pitems.filter((x) => x.page !== p.id);
+        save(); go("view"); toast("페이지를 지웠어요");
+      }, "페이지 지우기")));
+      box.replaceChildren(...parts);
+    }
+    if (!typing || document.activeElement !== $("pTitle")) $("pTitle").value = p.title || "";
+    if ($("pBody") && document.activeElement !== $("pBody")) { $("pBody").value = p.body || ""; setTimeout(() => $("pBody")?._fit?.(), 0); }
+    const delWrap = box.querySelector(".pdanger");
+    delWrap.replaceChildren(delBtn("pg" + p.id, () => {
+      S.settings.pages = S.settings.pages.filter((x) => x.id !== p.id);
+      S.settings.pitems = S.settings.pitems.filter((x) => x.page !== p.id);
+      save(); go("view"); toast("페이지를 지웠어요");
+    }, "페이지 지우기"));
+    if (p.type === "check") renderChecklist(p);
+  }
+  function renderChecklist(p) {
+    const items = S.settings.pitems.filter((i) => i.page === p.id).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+    const row = (it) => {
+      const cb = h("input", { type: "checkbox", class: "ck", "aria-label": it.title + " 완료" });
+      cb.checked = !!it.done;
+      cb.addEventListener("change", () => { it.done = cb.checked; save(); });
+      const editing = S.pEdit === it.id;
+      const r = h("div", { class: "pitem" + (it.done ? " done" : "") },
+        h("label", { class: "ckwrap" }, cb),
+        h("button", { class: "t", type: "button", text: it.title, onclick: () => { S.pEdit = editing ? null : it.id; renderChecklist(p); } }),
+        h("span", { class: "side-r" }, h("button", { class: "mm" + (it.memo ? " has" : ""), type: "button", text: "메모", onclick: () => { S.pEdit = editing ? null : it.id; renderChecklist(p); } }),
+          delBtn("pi" + it.id, () => { S.settings.pitems = S.settings.pitems.filter((x) => x.id !== it.id); save(); }, "지우기")),
+        it.memo && !editing ? h("span", { class: "memo", text: it.memo }) : null);
+      if (!editing) return [r];
+      const t = h("input", { value: it.title, "aria-label": "이름" }), m = h("textarea", { placeholder: "메모", "aria-label": "메모" });
+      m.value = it.memo || "";
+      const f = h("form", { class: "appt-form", onsubmit: (e) => { e.preventDefault(); const v = t.value.trim(); if (v) it.title = v; it.memo = m.value.trim() || null; S.pEdit = null; save(); } },
+        t, m, h("div", { class: "acts" }, h("button", { class: "btn", type: "button", text: "취소", onclick: () => { S.pEdit = null; renderChecklist(p); } }), h("button", { class: "primary", type: "submit", text: "저장" })));
+      setTimeout(() => m.focus(), 30);
+      return [r, f];
+    };
+    const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
+    $("pList").replaceChildren(h("div", { class: "plist" }, ...(open.length ? open.flatMap(row) : [h("div", { class: "empty", text: done.length ? "모두 끝냈어요!" : "아직 항목이 없어요." })])),
+      done.length ? h("div", { class: "pdone", text: `완료 ${done.length}` }) : null,
+      done.length ? h("div", { class: "plist" }, ...done.flatMap(row)) : null);
+  }
+  function newPage(type) {
+    const max = Math.max(0, ...S.settings.pages.map((p) => p.o ?? 0));
+    const p = { id: newId(), title: "", type, body: "", o: max + 1, created: today() };
+    S.settings.pages.push(p);
+    $("newMenu").hidden = true;
+    persist(); window.GCSync?.changed();
+    go("page", p.id);
+    setTimeout(() => $("pTitle")?.focus(), 50);
+  }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
     $("main").dataset.tab = S.tab;
@@ -1764,7 +1955,7 @@ ul.list .empty { background: none; }
   }
   function render() {
     rendering = true;
-    try { renderTabs(); renderCalendar(); renderDay(); renderEvents(); renderAppts(); renderWeek(); renderPer("m"); renderPer("y"); renderWish(); renderSettings(); renderHeader(); }
+    try { renderTabs(); renderCalendar(); renderDay(); renderEvents(); renderAppts(); renderWeek(); renderPer("m"); renderPer("y"); renderWish(); renderPage(); renderDrawer(); renderSettings(); renderHeader(); }
     finally { rendering = false; S.pop = null; }
     const f = $("edit-field");
     if (f && document.activeElement !== f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -2050,6 +2241,13 @@ ul.list .empty { background: none; }
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMonth(addMonths(S.view, dx < 0 ? 1 : -1));
   });
+  $("menuBtn").onclick = toggleDrawer;
+  $("drawerClose").onclick = () => { if (wide.matches) toggleDrawer(); else closeDrawer(); };
+  $("drawerBg").addEventListener("click", closeDrawer);
+  $("newPageBtn").onclick = () => { $("newMenu").hidden = !$("newMenu").hidden; };
+  document.querySelectorAll("[data-new]").forEach((b) => b.addEventListener("click", () => newPage(b.dataset.new)));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) closeDrawer(); });
+  try { if (localStorage.getItem("goal-calendar:pinned") !== "0") document.body.classList.add("pinned"); } catch (e) {}
   document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => {
     if (S.tab === b.dataset.tab) return;
     S.tab = b.dataset.tab; S.editing = null; window.scrollTo(0, 0); render();

@@ -37,6 +37,8 @@ export function flatten(state) {
   putList(out, ["settings", "mnotes"], state.settings.mnotes || []);
   putList(out, ["settings", "periods"], state.settings.periods || []);
   putList(out, ["settings", "wishes"], state.settings.wishes || []);
+  putList(out, ["settings", "pages"], state.settings.pages || []);
+  putList(out, ["settings", "pitems"], state.settings.pitems || []);
   for (const [mk, m] of Object.entries(state.months)) {
     for (const [key, d] of Object.entries(m.days || {})) {
       for (const id of Object.keys(d.done || {})) if (d.done[id]) out.set([mk, "days", key, "done", id].join(SEP), "true");
@@ -80,6 +82,8 @@ export function fromDocs(docs) {
       mnotes: getList(st.mnotes).filter((n) => typeof n.month === "number"),
       periods: getList(st.periods).filter((g) => typeof g.start === "string" && typeof g.end === "string"),
       wishes: getList(st.wishes),
+      pages: getList(st.pages).filter((p) => p.type === "note" || p.type === "check"),
+      pitems: getList(st.pitems).filter((i) => typeof i.page === "string"),
       schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (((g.rep === "m" || g.rep === "y") && typeof g.day === "number") || (g.rep === "n" && typeof g.nth === "number"))),
     },
     months: {},
@@ -217,7 +221,7 @@ async function onUser(u) {
       return;
     }
     GC.meta = null;
-    GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [] }, months: {} });
+    GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [], pages: [], pitems: [] }, months: {} });
   }
   user = u;
   base = new Map(Object.entries((saved && saved.uid === u.uid && saved.base) || {}));
@@ -308,7 +312,7 @@ if (firebaseConfig) {
       if (!ready || inflight || unsent().size) { error = "아직 올리지 못한 기록이 있어서 로그아웃하지 않았어요. 인터넷 연결을 확인해 주세요."; paint(); return; }
       stop?.(); stop = null; user = null;
       GC.meta = null;
-      GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [] }, months: {} });
+      GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [], pages: [], pitems: [] }, months: {} });
       await fb.A.signOut(fb.auth);
       GC.toast("로그아웃했어요. 기록은 계정에 남아 있어요");
     } finally { $("logoutBtn").disabled = false; paint(); }
