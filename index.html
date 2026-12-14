@@ -579,7 +579,10 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 /* callout: a clearly shaded box */
 .b-callout { background: color-mix(in srgb, #E8A200 13%, var(--surface)); border: 1px solid color-mix(in srgb, #E8A200 32%, transparent);
   border-radius: 10px; padding: 12px 14px 12px 36px; margin: 6px 0; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-.b-callout .bpre { font-size: 1.1rem; }
+.b-callout .bpre { font-size: 1.1rem; align-self: flex-start; }
+@media (prefers-color-scheme: dark) {
+  .b-callout { background: #262626; border-color: #3A3A3A; box-shadow: none; }
+}
 .b-callout .bh { left: 4px; }
 .b-divider { align-items: center; min-height: 22px; outline: none; }
 .b-divider hr { flex: 1; border: 0; border-top: 1px solid var(--line-strong); margin: 0; }
@@ -2983,7 +2986,18 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       }
       if (e.key === "Tab") { e.preventDefault(); readBlock(t, cur); const off = caretOf(t); if (shiftIndent(p, i, e.shiftKey ? -1 : 1)) { drawBlocks(); focusBlock(cur.id, off); saveSoon(); } return; }
       if (e.key === "Escape") { e.preventDefault(); readBlock(t, cur); t.blur(); selectOnly(cur.id); return; }
-      if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); document.execCommand("insertText", false, "\n"); return; }
+      if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); lineBreak(t); return; }
+      if (e.key === "Enter" && cur.type === "callout" && btext(t)) {
+        // a callout grows as one box; Enter on an empty last line leaves it
+        e.preventDefault();
+        const raw = t.textContent, atEnd = caretOf(t) >= raw.length, clean2 = raw.replace(/\u200b/g, "");
+        if (atEnd && clean2.endsWith("\n")) {
+          deleteText(t, raw.lastIndexOf("\n"), raw.length); readBlock(t, cur);
+          const nb = { id: newId(), type: "text", text: "", indent: indentOf(cur) };
+          p.blocks.splice(groupEnd(p.blocks, i), 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
+        }
+        lineBreak(t); return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         const text = btext(t), off = caretOf(t);
@@ -2996,7 +3010,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         const tail = document.createRange(); tail.setStart(r.endContainer, r.endOffset); tail.setEnd(t, t.childNodes.length);
         const box = document.createElement("div"); box.append(tail.extractContents());
         readBlock(t, cur);
-        const nb = { id: newId(), type: LISTY.has(cur.type) || cur.type === "callout" ? cur.type : "text", text: box.textContent, indent: indentOf(cur) }; // lists and callouts carry on
+        const nb = { id: newId(), type: LISTY.has(cur.type) ? cur.type : "text", text: box.textContent, indent: indentOf(cur) }; // lists carry on
         if (styled(box)) nb.html = clean(box.innerHTML);
         if (nb.type === "todo") nb.checked = false;
         let at = i + 1;
@@ -3150,6 +3164,17 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       if (!n) return; if (e.shiftKey) extendSel(n); else selectOnly(n); return;
     }
     if (e.key === "Enter") { e.preventDefault(); const id = [...selIds][0]; clearSel(); focusBlock(id, "end"); }
+  }
+  // a new line inside the same block; at the very end a hidden mark keeps the empty line visible
+  function lineBreak(t) {
+    // insert the line break as text ourselves: execCommand would wrap it in a <div> in Chrome
+    const sel = getSelection(); if (!sel.rangeCount) return;
+    const atEnd = caretOf(t) >= t.textContent.length, r = sel.getRangeAt(0);
+    r.deleteContents();
+    const tn = document.createTextNode(atEnd ? "\n\u200b" : "\n");
+    r.insertNode(tn);
+    const nr = document.createRange(); nr.setStartAfter(tn); nr.collapse(true); sel.removeAllRanges(); sel.addRange(nr);
+    t.dispatchEvent(new Event("input"));
   }
   function plainPaste(e) { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text")); }
   function clickBelow() {
