@@ -24,6 +24,9 @@ function canon(v) {
   if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
   return JSON.stringify(v === undefined ? null : v);
 }
+// what a device saved earlier may be in the old (unsorted) text form: bring it to the same form,
+// or every page would look edited and this device's old copy would be pushed over newer ones
+const recanon = (obj) => new Map(Object.entries(obj || {}).map(([k, v]) => { try { return [k, canon(JSON.parse(v))]; } catch (e) { return [k, v]; } }));
 // lists are stored as maps keyed by id, with `o` keeping the order
 function putList(out, prefix, list) {
   let max = -1;
@@ -157,6 +160,16 @@ function onServer(docs) {
   // the cloud copy disappeared (wiped in the console): put this device's copy back instead of erasing it
   if (!server.size && base.size && mine.size) base = new Map();
   const changes = diff(base, mine);
+  // a page changed here and somewhere else too: the copy that was edited most recently wins,
+  // so a device holding an old copy can never push it over newer writing
+  const pagesHere = new Set([...changes.keys()].filter((k) => k.startsWith("pg-")).map((k) => k.split(SEP)[0]));
+  for (const d of pagesHere) {
+    const pre = d + SEP;
+    const remote = [...server.keys(), ...base.keys()].some((k) => k.startsWith(pre) && server.get(k) !== base.get(k));
+    if (!remote) continue;
+    const mt = (m) => { try { return Number(JSON.parse(m.get(pre + "mt") || "0")) || 0; } catch (e) { return 0; } };
+    if (mt(server) > mt(mine)) for (const k of [...changes.keys()]) if (k.startsWith(pre)) changes.delete(k);
+  }
   base = server;
   ready = true;
   error = "";
@@ -244,7 +257,7 @@ async function onUser(u) {
   const saved = GC.meta;
   if (saved && saved.uid !== u.uid) {
     // records on this device belong to another account
-    const left = diff(new Map(Object.entries(saved.base || {})), flatten(GC.state()));
+    const left = diff(recanon(saved.base), flatten(GC.state()));
     if (left.size) {
       user = null;
       await fb.A.signOut(fb.auth);
@@ -256,7 +269,7 @@ async function onUser(u) {
     GC.replace({ settings: { recurring: [], weekly: [], schedules: [], monthly: [], yearly: [], appts: [], mnotes: [], periods: [], wishes: [], pages: [], pitems: [] }, months: {} });
   }
   user = u;
-  base = new Map(Object.entries((saved && saved.uid === u.uid && saved.base) || {}));
+  base = recanon((saved && saved.uid === u.uid && saved.base) || {});
   paint();
   listen();
 }

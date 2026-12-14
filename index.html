@@ -2429,7 +2429,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const curPage = () => S.settings.pages.find((p) => p.id === S.page);
   const findBlock = (id) => { const p = curPage(); return [p, p ? p.blocks.findIndex((b) => b.id === id) : -1]; };
   let pageSaveT = 0, savePending = false;
-  function saveSoon(typing) { histRecord(typing === true); if ($("tplBar")) setTimeout(hideTplBar, 0); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
+  function saveSoon(typing) { const cp = curPage(); if (cp) cp.mt = Date.now(); histRecord(typing === true); if ($("tplBar")) setTimeout(hideTplBar, 0); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
   function flushSave() { if (!savePending) return; savePending = false; clearTimeout(pageSaveT); persist(); window.GCSync?.changed(); }
   const btext = (el) => el.innerText.replace(/\n$/, "");
   function caretOf(el) {
@@ -2946,7 +2946,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
   function histApply(entry, caret, fallback) {
     const p = curPage(); if (!p) return;
-    const d = JSON.parse(entry.s); p.title = d.title; p.blocks = d.blocks;
+    const d = JSON.parse(entry.s); p.title = d.title; p.blocks = d.blocks; p.mt = Date.now();
     $("pageView").dataset.id = ""; document.activeElement?.blur?.();
     renderPage(); renderDrawer(); savePending = true; flushSave();
     hist.t = 0; hist.typing = false; hist.at = null;
@@ -4003,7 +4003,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 52;
+  const APP_VERSION = 53;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
