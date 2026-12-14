@@ -2356,6 +2356,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     return changed;
   }
 
+  // with a Korean keyboard ⌘Z can arrive as "ㅋ": read letters and brackets by key position instead
+  const CODE_KEYS = { BracketLeft: "[", BracketRight: "]", Backslash: "\\", Slash: "/", Period: ".", Comma: "," };
+  const keyOf = (e) => (e.code && e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : CODE_KEYS[e.code] || (e.key || "").toLowerCase());
   // ---------- 블록 편집기 ----------
   const BLOCKS = [["text", "텍스트", "T", "text 텍스트 글 본문"], ["h1", "제목 1", "H1", "h1 heading 제목1 큰"], ["h2", "제목 2", "H2", "h2 heading 제목2 중간"],
     ["h3", "제목 3", "H3", "h3 heading 제목3 작은"], ["todo", "할 일 목록", "☐", "todo 할일 체크 check 할 일"], ["bullet", "글머리 기호 목록", "•", "bullet 글머리 목록 list 불릿"],
@@ -2720,9 +2723,15 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
   function histApply(s) {
     const p = curPage(); if (!p) return;
+    const was = document.activeElement?.closest?.("#blocks .blk")?.dataset.id, inTitle = document.activeElement?.id === "pTitle";
+    const before = new Map((p.blocks || []).map((b) => [b.id, JSON.stringify(b)]));
     const d = JSON.parse(s); p.title = d.title; p.blocks = d.blocks;
+    // the block that changed (or the one you were in) gets the cursor back
+    const changed = p.blocks.find((b) => before.get(b.id) !== JSON.stringify(b))?.id;
     $("pageView").dataset.id = ""; document.activeElement?.blur?.();
     renderPage(); renderDrawer(); savePending = true; flushSave(); hist.t = 0;
+    const target = changed || (p.blocks.some((b) => b.id === was) ? was : p.blocks[p.blocks.length - 1]?.id);
+    if (inTitle && !changed) $("pTitle")?.focus(); else if (target) focusBlock(target, "end");
   }
   function undo() { if (hist.stack.length < 2) { toast("더 되돌릴 게 없어요"); return; } hist.redo.push(hist.stack.pop()); histApply(hist.stack[hist.stack.length - 1]); }
   function redo() { if (!hist.redo.length) return; const s = hist.redo.pop(); hist.stack.push(s); histApply(s); }
@@ -2947,7 +2956,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         if (e.key === "Escape") { e.preventDefault(); closeSlash(); return; }
       }
       if (e.isComposing) return;
-      const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+      const mod = e.metaKey || e.ctrlKey, k = keyOf(e);
       if (mod && !e.altKey) { // formatting shortcuts
         const cmd = !e.shiftKey && { b: "bold", i: "italic", u: "underline", e: "code", k: "link" }[k] || (e.shiftKey && k === "s" && "strikeThrough") || (e.shiftKey && k === "h" && "mark");
         if (cmd) { e.preventDefault(); fmt(cmd, t); return; }
@@ -3152,13 +3161,13 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       const near = p.blocks[Math.max(0, first - 1)]; near && focusBlock(near.id, "end"); return;
     }
     if (e.key === "Tab") { e.preventDefault(); p.blocks.forEach((b, i) => { if (selIds.has(b.id)) shiftIndent(p, i, e.shiftKey ? -1 : 1); }); drawBlocks(); saveSoon(); return; }
-    if (mod && e.key.toLowerCase() === "c") { e.preventDefault(); navigator.clipboard?.writeText(selText()).then(() => toast("복사했어요")).catch(() => {}); return; }
-    if (mod && e.key.toLowerCase() === "d") {
+    if (mod && keyOf(e) === "c") { e.preventDefault(); navigator.clipboard?.writeText(selText()).then(() => toast("복사했어요")).catch(() => {}); return; }
+    if (mod && keyOf(e) === "d") {
       e.preventDefault(); const ids = selGroupIds(), last = p.blocks.findIndex((b) => b.id === ids[ids.length - 1]);
       const copies = p.blocks.filter((b) => ids.includes(b.id)).filter((b) => b.type !== "page").map((b) => ({ ...JSON.parse(JSON.stringify(b)), id: newId() }));
       p.blocks.splice(last + 1, 0, ...copies); drawBlocks(); saveSoon(); return;
     }
-    if (mod && e.key.toLowerCase() === "a") { e.preventDefault(); p.blocks.forEach((b) => selIds.add(b.id)); paintSel(); return; }
+    if (mod && keyOf(e) === "a") { e.preventDefault(); p.blocks.forEach((b) => selIds.add(b.id)); paintSel(); return; }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault(); const v = visibleIds(), cur = [...selIds].pop(), n = v[v.indexOf(cur) + (e.key === "ArrowUp" ? -1 : 1)];
       if (!n) return; if (e.shiftKey) extendSel(n); else selectOnly(n); return;
@@ -3576,7 +3585,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   // Notion-style shortcuts that work anywhere
   const travel = (from, to) => { const x = from.pop(); if (!x) return; to.push([S.tab, S.page]); navMoving = true; go(x[0], x[1]); navMoving = false; };
   document.addEventListener("keydown", (e) => {
-    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea, [contenteditable]");
+    const mod = e.metaKey || e.ctrlKey, k = keyOf(e), typing = e.target.closest?.("input, textarea, [contenteditable]");
     if (mod && !e.shiftKey && !e.altKey && k === "\\") { e.preventDefault(); toggleDrawer(); return; }
     if (mod && !e.altKey && k === "/") { e.preventDefault(); toggleHelp(); return; } // wherever the cursor is
     if (!mod && !typing && e.key === "?") { e.preventDefault(); toggleHelp(); return; }
@@ -3601,7 +3610,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     if (e.key === "Escape") { e.preventDefault(); closeSearch(); }
   });
   $("searchBg").addEventListener("click", (e) => { if (e.target === $("searchBg")) closeSearch(); });
-  document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k" && !e.target.closest?.("#blocks .bt")) { e.preventDefault(); $("searchBg").hidden ? openSearch() : closeSearch(); } });
+  document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && keyOf(e) === "k" && !e.target.closest?.("#blocks .bt")) { e.preventDefault(); $("searchBg").hidden ? openSearch() : closeSearch(); } });
   document.addEventListener("mousedown", (e) => { if (!$("iconPick").hidden && !e.target.closest("#iconPick, .picon, .pacts")) $("iconPick").hidden = true; });
   let emptyArmed = false;
   $("trashEmpty").onclick = () => {
@@ -3617,7 +3626,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   // ⌘Z / ⌘⇧Z (Ctrl on Windows) inside a page
   document.addEventListener("keydown", (e) => {
     if (S.tab !== "page" || !(e.metaKey || e.ctrlKey) || e.altKey) return;
-    const k = e.key.toLowerCase();
+    const k = keyOf(e);
     if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
     else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
   });
