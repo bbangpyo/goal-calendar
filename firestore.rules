@@ -9,6 +9,7 @@ service cloud.firestore {
       allow update: if request.auth != null && request.auth.uid == uid && (
         !docId.matches('pg-.*')
         || !('title' in request.resource.data)
+        || !('title' in resource.data)
         || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['blocks', 'title', 'parent'])
         || request.resource.data.get('mt', 0) > resource.data.get('mt', 0)
       );

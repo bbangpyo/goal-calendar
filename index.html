@@ -4003,7 +4003,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 56;
+  const APP_VERSION = 57;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4042,6 +4042,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=56"></script>
+<script type="module" src="sync.js?v=57"></script>
 </body>
 </html>

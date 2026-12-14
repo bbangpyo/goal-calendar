@@ -7,7 +7,7 @@
 // Nothing counts as sent until the server confirms it; changes made offline survive closing the app.
 //
 // Cloud layout: users/{uid}/data/settings, users/{uid}/data/{YYYY-MM} and users/{uid}/data/pg-{pageId}
-import { firebaseConfig } from "./firebase-config.js?v=56";
+import { firebaseConfig } from "./firebase-config.js?v=57";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 const GC = window.GC;
@@ -94,9 +94,13 @@ export function fromDocs(docs) {
       periods: getList(st.periods).filter((g) => typeof g.start === "string" && typeof g.end === "string"),
       wishes: getList(st.wishes),
       pages: (() => { // pg-<id> documents, plus pages older versions kept inside settings
-        const own = Object.entries(docs).filter(([k, v]) => k.startsWith("pg-") && isObj(v) && typeof v.title === "string").map(([k, v]) => ({ id: k.slice(3), ...v }));
-        const ids = new Set(own.map((x) => x.id));
-        return [...getList(st.pages).filter((x) => !ids.has(x.id)), ...own].sort((a, b) => (a.o ?? 0) - (b.o ?? 0) || (a.id < b.id ? -1 : 1));
+        // a page made before pages got their own documents still sits in settings, while later edits
+        // land in pg-<id>: read both together (pg-<id> wins field by field) so edits are never ignored
+        const old = isObj(st.pages) ? st.pages : {};
+        const ids = new Set([...Object.keys(old), ...Object.keys(docs).filter((k) => k.startsWith("pg-")).map((k) => k.slice(3))]);
+        return [...ids].map((id) => ({ id, ...(isObj(old[id]) ? old[id] : {}), ...(isObj(docs["pg-" + id]) ? docs["pg-" + id] : {}) }))
+          .filter((x) => typeof x.title === "string")
+          .sort((a, b) => (a.o ?? 0) - (b.o ?? 0) || (a.id < b.id ? -1 : 1));
       })(),
       pitems: getList(st.pitems).filter((i) => typeof i.page === "string"),
       schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (((g.rep === "m" || g.rep === "y") && typeof g.day === "number") || (g.rep === "n" && typeof g.nth === "number"))),
@@ -169,7 +173,33 @@ function stampPages() {
   }
 }
 let staleWarned = 0;
+// pages still kept inside settings (made by versions before pages got their own documents) are
+// moved, whole, into pg-<id> in one write, and their settings copy is removed
+let moved = false;
+async function movePages(docs) {
+  const { F, db } = fb;
+  const uid = user.uid;
+  const old = docs.settings.pages;
+  const b = F.writeBatch(db);
+  for (const [id, v] of Object.entries(old)) {
+    const page = { ...(isObj(v) ? v : {}), ...(isObj(docs["pg-" + id]) ? docs["pg-" + id] : {}) };
+    if (typeof page.title === "string") b.set(F.doc(db, "users", uid, "data", "pg-" + id), { ...page, mt: Math.max(Date.now(), Number(page.mt) || 0) + 1 });
+  }
+  b.update(F.doc(db, "users", uid, "data", "settings"), { pages: F.deleteField() });
+  inflight = true;
+  try { await b.commit(); } catch (e) { error = message(e); paint(); }
+  finally {
+    inflight = false;
+    const l = latest; latest = null;
+    if (user?.uid === uid) onServer(l || docs); // carry on even if the move failed
+  }
+}
 function onServer(docs) {
+  if (!moved && isObj(docs.settings?.pages) && Object.keys(docs.settings.pages).length) {
+    moved = true; // once per start; if it fails, the merged read above still keeps edits
+    movePages(docs);
+    return;
+  }
   const server = flatten(fromDocs(docs));
   stampPages();
   const mine = flatten(GC.state());
