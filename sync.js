@@ -17,13 +17,20 @@ const $ = (id) => document.getElementById(id);
 const SEP = "\u0000";
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 
+// Firestore hands maps back with their keys in its own order, so values are compared as text with
+// sorted keys: the same content always gives the same text, whichever side it came from
+function canon(v) {
+  if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
+  return JSON.stringify(v === undefined ? null : v);
+}
 // lists are stored as maps keyed by id, with `o` keeping the order
 function putList(out, prefix, list) {
   let max = -1;
   for (const x of list) if (typeof x.o === "number") max = Math.max(max, x.o);
   for (const x of list) {
     if (typeof x.o !== "number") x.o = ++max;
-    for (const [k, v] of Object.entries(x)) if (k !== "id" && v !== undefined) out.set([...prefix, x.id, k].join(SEP), JSON.stringify(v));
+    for (const [k, v] of Object.entries(x)) if (k !== "id" && v !== undefined) out.set([...prefix, x.id, k].join(SEP), canon(v));
   }
 }
 export function flatten(state) {
@@ -38,7 +45,7 @@ export function flatten(state) {
   putList(out, ["settings", "periods"], state.settings.periods || []);
   putList(out, ["settings", "wishes"], state.settings.wishes || []);
   // each page is its own cloud document (pg-<id>), so many long pages never hit the 1 MB per-document limit
-  for (const pg of state.settings.pages || []) for (const [k, v] of Object.entries(pg)) if (k !== "id" && v !== undefined) out.set(["pg-" + pg.id, k].join(SEP), JSON.stringify(v));
+  for (const pg of state.settings.pages || []) for (const [k, v] of Object.entries(pg)) if (k !== "id" && v !== undefined) out.set(["pg-" + pg.id, k].join(SEP), canon(v));
   putList(out, ["settings", "pitems"], state.settings.pitems || []);
   for (const [mk, m] of Object.entries(state.months)) {
     for (const [key, d] of Object.entries(m.days || {})) {
