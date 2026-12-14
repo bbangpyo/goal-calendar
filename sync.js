@@ -178,10 +178,18 @@ async function flush() {
   } finally {
     inflight = false;
     const l = latest; latest = null;
-    if (user?.uid === uid && l) onServer(l);
+    // a server copy that arrived while we were writing may be from just before our write landed:
+    // using it would put the old text back. Only take it if it already has what we just wrote.
+    if (user?.uid === uid && l && hasAll(l, changes)) onServer(l);
     paint();
   }
   if (unsent().size) flush();
+}
+
+function hasAll(docs, changes) {
+  const f = flatten(fromDocs(docs));
+  for (const [k, v] of changes) if (v === null ? f.has(k) : f.get(k) !== v) return false;
+  return true;
 }
 
 async function write(uid, changes) {

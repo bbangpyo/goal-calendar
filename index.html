@@ -1419,7 +1419,15 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     meta: null, // { uid, base }: which account this copy belongs to, and the last state the server confirmed
     state: () => ({ settings: S.settings, months: S.months }),
     replace(st) {
+      // the page you are typing in keeps what is on your screen; it is sent up again right after
+      const open = S.tab === "page" && $("pageView").contains(document.activeElement) ? S.settings.pages.find((x) => x.id === S.page) : null;
+      if (open) commitEditing();
       S.settings = normSettings(st.settings); S.months = st.months;
+      if (open) {
+        const k = S.settings.pages.findIndex((x) => x.id === open.id);
+        if (k < 0) S.settings.pages.push(open);
+        else if (JSON.stringify(S.settings.pages[k]) !== JSON.stringify(open)) { S.settings.pages[k] = open; setTimeout(() => window.GCSync?.changed(), 0); }
+      }
       if (sundayWeeks(S) | migratePages(S)) setTimeout(() => window.GCSync?.changed(), 0); // the cloud still has the old shapes
       persist();
       if (!S.editing) render(); // a rebuild would break Korean input in progress; finishing the edit redraws anyway
@@ -3016,7 +3024,15 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     ].filter(Boolean));
     drawBlocks();
   }
+  // whatever is in the box you are typing in is saved before anything is redrawn
+  function commitEditing() {
+    const a = document.activeElement, w = a?.closest?.("#blocks .blk"); if (!w) return;
+    const [pp, ii] = findBlock(w.dataset.id); if (ii < 0) return;
+    if (a.classList.contains("bt")) readBlock(a, pp.blocks[ii]);
+    else if (a.classList.contains("tbody")) pp.blocks[ii].body = btext(a).replace(/\u200b/g, "");
+  }
   function drawBlocks() {
+    commitEditing();
     const p = curPage(), list = $("blocks"); if (!p || !list) return;
     if (!p.blocks.length) p.blocks.push({ id: newId(), type: "text", text: "" });
     // numbering per depth, and blocks inside a closed toggle stay hidden
