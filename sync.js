@@ -7,7 +7,7 @@
 // Nothing counts as sent until the server confirms it; changes made offline survive closing the app.
 //
 // Cloud layout: users/{uid}/data/settings, users/{uid}/data/{YYYY-MM} and users/{uid}/data/pg-{pageId}
-import { firebaseConfig } from "./firebase-config.js?v=55";
+import { firebaseConfig } from "./firebase-config.js?v=56";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 const GC = window.GC;
@@ -211,17 +211,18 @@ function onServer(docs) {
 // burning through the free daily quota
 const recentWrites = [];
 let pausedUntil = 0;
+const PAUSED = "저장이 너무 잦아서 연동을 1분 멈췄어요. 다른 기기에 옛 버전 앱이 열려 있으면 닫아 주세요.";
 async function flush() {
   if (!user || !ready || inflight) return;
   stampPages();
   const changes = unsent();
-  if (!changes.size) { paint(); return; }
   const now = Date.now();
+  if (now >= pausedUntil && error === PAUSED) error = ""; // the pause is over: stop showing it
+  if (!changes.size) { paint(); return; }
   while (recentWrites.length && now - recentWrites[0] > 60000) recentWrites.shift();
   if (now < pausedUntil) return;
-  stampPages();
   if (recentWrites.length >= 40) {
-    pausedUntil = now + 60000; error = "저장이 너무 잦아서 연동을 1분 멈췄어요. 다른 기기에 옛 버전 앱이 열려 있으면 닫아 주세요.";
+    pausedUntil = now + 60000; error = PAUSED;
     paint(); setTimeout(flush, 60500); return;
   }
   recentWrites.push(now);
