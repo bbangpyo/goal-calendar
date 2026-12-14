@@ -1,6 +1,6 @@
 // Offline support: always try the network first so updates pushed to GitHub show up,
 // and fall back to the saved copy when the phone is offline.
-const CACHE = "goal-calendar-v53";
+const CACHE = "goal-calendar-v54";
 const ASSETS = ["./", "./index.html", "./sync.js", "./firebase-config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
@@ -27,8 +27,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  // always ask the server (no-cache): GitHub Pages lets browsers keep files for 10 minutes, which kept
+  // old copies of the app running after an update
+  const fresh = req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req, { cache: "no-cache" });
   e.respondWith(
-    fetch(req)
+    fresh
       .then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;

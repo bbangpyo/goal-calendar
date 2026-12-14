@@ -154,8 +154,24 @@ function useState(flat) {
   if (diff(flatten(GC.state()), flat).size) GC.replace(unflatten(flat));
 }
 
+// every page that differs from what the server last confirmed gets a fresh "edited at" (mt) stamp.
+// The server rules only accept page changes that move mt forward, which stops copies of the app from
+// before this fix (they never stamp) from writing old pages over new ones.
+const mtOf = (m, pre) => { try { return Number(JSON.parse(m.get(pre + "mt") || "0")) || 0; } catch (e) { return 0; } };
+function stampPages() {
+  const now = Date.now();
+  for (const p of GC.state().settings.pages || []) {
+    const pre = "pg-" + p.id + SEP;
+    const changed = Object.entries(p).some(([k, v]) => k !== "id" && k !== "mt" && v !== undefined && base.get(pre + k) !== canon(v))
+      || [...base.keys()].some((k) => k.startsWith(pre) && !k.endsWith(SEP + "mt") && p[k.slice(pre.length)] === undefined);
+    const bm = mtOf(base, pre);
+    if (changed && !(p.mt > bm)) p.mt = Math.max(now, bm + 1);
+  }
+}
+let staleWarned = 0;
 function onServer(docs) {
   const server = flatten(fromDocs(docs));
+  stampPages();
   const mine = flatten(GC.state());
   // the cloud copy disappeared (wiped in the console): put this device's copy back instead of erasing it
   if (!server.size && base.size && mine.size) base = new Map();
@@ -169,6 +185,18 @@ function onServer(docs) {
     if (!remote) continue;
     const mt = (m) => { try { return Number(JSON.parse(m.get(pre + "mt") || "0")) || 0; } catch (e) { return 0; } };
     if (mt(server) > mt(mine)) for (const k of [...changes.keys()]) if (k.startsWith(pre)) changes.delete(k);
+  }
+  // someone changed a page without moving its "edited at" forward: that is an old copy of the app
+  // writing what it had. Keep ours and put it back, and say so.
+  const docs2 = new Set([...server.keys(), ...base.keys()].filter((k) => k.startsWith("pg-")).map((k) => k.split(SEP)[0]));
+  for (const d of docs2) {
+    const pre = d + SEP;
+    if (!base.has(pre + "title") || !mine.has(pre + "title")) continue;
+    const touched = [...server.keys(), ...base.keys()].some((k) => k.startsWith(pre) && !k.endsWith(SEP + "mt") && server.get(k) !== base.get(k));
+    if (!touched || mtOf(server, pre) > mtOf(base, pre)) continue;
+    for (const [k, v] of mine) if (k.startsWith(pre) && server.get(k) !== v) changes.set(k, v);
+    for (const k of server.keys()) if (k.startsWith(pre) && !mine.has(k)) changes.set(k, null);
+    if (Date.now() - staleWarned > 60000) { staleWarned = Date.now(); GC.toast("다른 곳에 열린 옛 버전 앱이 페이지를 덮어쓰려 해서 막았어요. 다른 탭·앱을 닫아 주세요"); }
   }
   base = server;
   ready = true;
@@ -185,11 +213,13 @@ const recentWrites = [];
 let pausedUntil = 0;
 async function flush() {
   if (!user || !ready || inflight) return;
+  stampPages();
   const changes = unsent();
   if (!changes.size) { paint(); return; }
   const now = Date.now();
   while (recentWrites.length && now - recentWrites[0] > 60000) recentWrites.shift();
   if (now < pausedUntil) return;
+  stampPages();
   if (recentWrites.length >= 40) {
     pausedUntil = now + 60000; error = "저장이 너무 잦아서 연동을 1분 멈췄어요. 다른 기기에 옛 버전 앱이 열려 있으면 닫아 주세요.";
     paint(); setTimeout(flush, 60500); return;

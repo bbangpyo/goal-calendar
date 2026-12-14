@@ -4003,15 +4003,22 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 53;
+  const APP_VERSION = 54;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
       const v = (await r.json()).v; if (!(v > APP_VERSION)) return;
       const typing = document.activeElement?.closest?.("input, textarea, [contenteditable]");
       if (typing) { setTimeout(checkUpdate, 15000); return; } // wait until you stop typing
+      // if the browser still hands back the old file, don't reload over and over
+      const tried = JSON.parse(sessionStorage.getItem("gc-upd") || "null");
+      if (tried && tried.v === v && Date.now() - tried.t < 120000) return;
+      sessionStorage.setItem("gc-upd", JSON.stringify({ v, t: Date.now() }));
       flushSave(); persist(); toast("새 버전으로 바꾸는 중…");
-      setTimeout(() => location.reload(), 600);
+      setTimeout(async () => {
+        try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) {}
+        location.reload();
+      }, 600);
     } catch (e) {}
   }
   setInterval(checkUpdate, 120000);

@@ -1,9 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 로그인한 본인의 기록만 읽고 쓸 수 있음. 나머지는 모두 거부.
+    // 로그인한 본인의 기록만 읽고 쓸 수 있음.
     match /users/{uid}/data/{docId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, create, delete: if request.auth != null && request.auth.uid == uid;
+      // 페이지(pg-…)의 제목·내용을 바꾸는 저장은 "고친 시각(mt)"이 앞으로 가야만 받아들임.
+      // 고친 시각을 모르는 옛 버전 앱이 옛 내용을 덮어쓰지 못하게 막아요.
+      allow update: if request.auth != null && request.auth.uid == uid && (
+        !docId.matches('pg-.*')
+        || !('title' in request.resource.data)
+        || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['blocks', 'title', 'parent'])
+        || request.resource.data.get('mt', 0) > resource.data.get('mt', 0)
+      );
     }
   }
 }
