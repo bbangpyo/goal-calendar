@@ -599,6 +599,7 @@ body.dragging-block, body.dragging-block * { cursor: grabbing !important; user-s
 #blocks { position: relative; outline: none; }
 .side:has(#blocks) .dropline { margin-top: 0; }
 .bt b, .bt strong { font-weight: 800; }
+.bt mark { background: color-mix(in srgb, #FFD400 55%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .bt code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--sunken); color: var(--warn); padding: 1px 5px; border-radius: 4px; }
 .bt a { color: var(--todo); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .tempty { display: block; flex-basis: 100%; margin-left: 26px; border: 0; background: none; color: var(--muted); font-size: .85rem; text-align: left; padding: 2px 0; }
@@ -640,6 +641,21 @@ body.dragging-block, body.dragging-block * { cursor: grabbing !important; user-s
 .trow.drop-in { background: color-mix(in srgb, var(--todo) 18%, transparent); }
 body.dragging-page, body.dragging-page * { cursor: grabbing !important; user-select: none !important; }
 #drawerPages .nav, #drawerFavs .nav { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* shortcut help */
+.helpbtn { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 35; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.helpbtn:hover { background: var(--sunken); }
+.help-bg { align-items: center !important; justify-items: center; }
+.helpbox { width: min(720px, calc(100vw - 24px)); max-height: 84vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); animation: pickin .15s ease-out; }
+.helphead { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.helphead b { font-size: 1.1rem; }
+.helphead button { border: 0; background: var(--sunken); width: 32px; height: 32px; border-radius: 50%; }
+.helpbody { overflow: auto; padding: 6px 18px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; }
+.helpbody h3 { font-size: .8rem; color: var(--muted); margin: 14px 0 6px; font-weight: 700; }
+.helpbody dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; align-items: center; }
+.helpbody dt { white-space: nowrap; font-size: .8rem; color: var(--muted); }
+.helpbody dd { margin: 0; font-size: .88rem; }
+.helpbody kbd { font-family: inherit; font-size: .78rem; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--ink); background: var(--sunken); }
 /* ---------- 표 데이터베이스 ---------- */
 .b-table { display: block; padding-left: 26px; }
 .dbwrap { margin: 6px 0; }
@@ -1136,6 +1152,13 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 <div class="slash iconpick" id="iconPick" hidden></div>
 <div class="slash" id="slash" hidden></div>
 <div class="slash bmenu" id="bmenu" hidden></div>
+<button type="button" class="helpbtn" id="helpBtn" aria-label="단축키 보기" title="단축키 (?)">?</button>
+<div class="sheet-bg help-bg" id="helpBg" hidden>
+  <div class="helpbox" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="helphead"><b id="helpTitle">단축키</b><button type="button" onclick="document.getElementById('helpBg').hidden = true" aria-label="닫기">✕</button></div>
+    <div class="helpbody" id="helpBody"></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -2013,8 +2036,10 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const keepTree = () => { try { localStorage.setItem("goal-calendar:tree", JSON.stringify([...treeOpen])); } catch (e) {} };
   const wishHidden = () => { try { return localStorage.getItem("goal-calendar:hidewish") === "1"; } catch (e) { return false; } };
   let menuFor = null, menuArmed = null, renaming = null;
+  const navBack = [], navFwd = []; let navMoving = false;
   function go(tab, page) {
     flushSave();
+    if (!navMoving && (S.tab !== tab || S.page !== (page || null))) { navBack.push([S.tab, S.page]); if (navBack.length > 50) navBack.shift(); navFwd.length = 0; }
     S.tab = tab; S.page = page || null; S.editing = null; S.wishEdit = null; menuFor = null; renaming = null;
     if (!wide.matches) closeDrawer();
     closeSlash(); closeBlockMenu();
@@ -2066,6 +2091,28 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     else if (it.kind === "wish") go("wish");
     else { go("view"); select(it.id, false); }
   }
+
+  // ---------- 단축키 도움말 ----------
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const key = (s) => s.replace(/⌘/g, MAC ? "⌘" : "Ctrl+").replace(/⌥/g, MAC ? "⌥" : "Alt+").replace(/⇧/g, MAC ? "⇧" : "Shift+");
+  const HELP = [
+    ["어디서나", [["⌘K 또는 ⌘P", "검색"], ["⌘\\", "사이드바 열기·닫기"], ["⌘N 또는 ⌥N", "새 페이지 (브라우저에서 ⌘N이 새 창이면 ⌥N)"], ["⌘[  ⌘]", "뒤로 · 앞으로"], ["?  또는 ⌘/", "이 단축키 목록"], ["Esc", "창 닫기"]]],
+    ["캘린더", [["Q · W · E", "보기: 반복 목표 · 할 일 · 주간"], ["← → ↑ ↓", "날짜 옮기기"], ["A · D", "이전 달 · 다음 달"], ["Enter", "고른 날에 추가"]]],
+    ["글자 서식 (글자를 고른 뒤)", [["⌘B", "굵게"], ["⌘I", "기울임"], ["⌘U", "밑줄"], ["⌘⇧S", "취소선"], ["⌘E", "코드"], ["⌘⇧H", "형광펜"], ["⌘K", "링크"], ["⌘ + 링크 클릭", "링크 열기"]]],
+    ["블록", [["/", "블록 메뉴"], ["Enter · ⇧Enter", "새 블록 · 블록 안에서 줄바꿈"], ["Tab · ⇧Tab", "들여쓰기 · 내어쓰기"], ["⌘D", "복제"], ["⌘⇧↑ · ⌘⇧↓", "블록 위·아래로 옮기기"],
+      ["⌘Enter", "할 일 체크 · 토글 열고 닫기"], ["⌘⌥T", "모든 토글 열기·닫기"], ["⌘/", "블록 메뉴 (전환·옮기기·삭제)"], ["Esc", "블록 선택 (⇧↑↓로 넓히기)"], ["⌘Z · ⌘⇧Z", "되돌리기 · 다시 실행"]]],
+    ["블록 바꾸기", [["⌘⌥0", "텍스트"], ["⌘⌥1 · 2 · 3", "제목 1 · 2 · 3"], ["⌘⌥4", "할 일"], ["⌘⌥5", "글머리 목록"], ["⌘⌥6", "번호 목록"], ["⌘⌥7", "토글"], ["⌘⌥8", "인용"], ["⌘⌥9", "하위 페이지"]]],
+    ["줄 맨 앞에 쳐서 바꾸기", [["# 띄어쓰기", "제목 1 (가장 큼)"], ["## 띄어쓰기", "제목 2"], ["### 띄어쓰기", "제목 3"], ["- · * · + 띄어쓰기", "글머리 목록"], ["1. 띄어쓰기", "번호 목록"], ["[] 띄어쓰기", "할 일"], ["> 띄어쓰기", "토글"], ["\" 띄어쓰기", "인용"], ["---", "구분선"]]],
+    ["줄 안에서 바로 서식", [["**글자**", "굵게"], ["*글자*", "기울임"], ["`글자`", "코드"], ["~글자~", "취소선"], ["==글자==", "형광펜"]]],
+    ["블록 선택 중", [["Backspace", "삭제"], ["Tab · ⇧Tab", "들여쓰기"], ["⌘C · ⌘D", "복사 · 복제"], ["⌘A", "전체 선택"], ["Enter", "다시 편집"]]],
+  ];
+  function toggleHelp() { $("helpBg").hidden ? openHelp() : closeHelp(); }
+  function openHelp() {
+    $("helpBody").replaceChildren(...HELP.map(([title, rows]) => h("section", {}, h("h3", { text: title }),
+      h("dl", {}, rows.flatMap(([k, v]) => [h("dt", {}, ...key(k).split(/(\s·\s|\s또는\s|\s\+\s)/).map((part) => /^(\s·\s|\s또는\s|\s\+\s)$/.test(part) ? h("span", { text: part }) : h("kbd", { text: part.trim() }))), h("dd", { text: v })])))));
+    $("helpBg").hidden = false;
+  }
+  function closeHelp() { $("helpBg").hidden = true; }
 
   // ---------- 페이지 아이콘 ----------
   const ICONS = ["📄", "📝", "📌", "📚", "📖", "✏️", "💡", "⭐", "❤️", "🔥", "✅", "📅", "⏰", "🎯", "🏃", "💪", "🍎", "☕", "🍳", "🛒", "💰", "💳", "🏠", "✈️", "🚗", "🎵", "🎬", "🎮", "📷", "🎨", "🧠", "💼", "🏫", "🎓", "🔬", "💻", "📱", "🌱", "🌙", "☀️", "🐶", "🐱", "🎁", "🎉", "🧳", "🗂️", "📊", "🔒"];
@@ -2489,14 +2536,14 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     paintSel();
   }
   // ---- rich text: only b / i / u / s / code / links are kept ----
-  const TAGS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", STRIKE: "s", DEL: "s", CODE: "code", A: "a" };
+  const TAGS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", STRIKE: "s", DEL: "s", CODE: "code", A: "a", MARK: "mark" };
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   function clean(html) {
     const tpl = document.createElement("template"); tpl.innerHTML = html;
     const walk = (node) => {
       let s = "";
       for (const n of node.childNodes) {
-        if (n.nodeType === 3) { s += esc(n.nodeValue); continue; }
+        if (n.nodeType === 3) { s += esc(n.nodeValue.replace(/\u200b/g, "")); continue; }
         if (n.nodeType !== 1) continue;
         if (n.tagName === "BR") { s += "\n"; continue; }
         const inner = walk(n), tag = TAGS[n.tagName];
@@ -2508,12 +2555,12 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       return s;
     };
     let out = walk(tpl.content), prev;
-    do { prev = out; out = out.replace(/<\/(b|i|u|s|code)><\1>/g, ""); } while (out !== prev); // <b>a</b><b>b</b> → <b>ab</b>
+    do { prev = out; out = out.replace(/<\/(b|i|u|s|code|mark)><\1>/g, ""); } while (out !== prev); // <b>a</b><b>b</b> → <b>ab</b>
     return out;
   }
-  const styled = (el) => !!el.querySelector("b,i,u,s,code,a,strong,em,strike,del");
+  const styled = (el) => !!el.querySelector("b,i,u,s,code,a,strong,em,strike,del,mark");
   // keep a block's plain text and (if any) its formatting in step with what is on screen
-  function readBlock(el, blk) { blk.text = btext(el); if (styled(el)) blk.html = clean(el.innerHTML); else delete blk.html; }
+  function readBlock(el, blk) { blk.text = btext(el).replace(/\u200b/g, ""); if (styled(el)) blk.html = clean(el.innerHTML); else delete blk.html; }
   function textRange(el, a, b) {
     const r = document.createRange(), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let pos = 0, n, sa = false;
@@ -2537,6 +2584,23 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     if (to === now) return false;
     for (let k = i; k < end; k++) p.blocks[k].indent = Math.max(0, indentOf(p.blocks[k]) + (to - now));
     return true;
+  }
+  // typing the closing mark turns **x** / *x* / `x` / ~x~ / ==x== into formatting, like Notion
+  function inlineMd(t, cur) {
+    const off = caretOf(t), before = btext(t).slice(0, off);
+    const rules = [[/\*\*([^*\n]+)\*\*$/, "b", 2], [/(?:^|[^*])\*([^*\n]+)\*$/, "i", 1], [/`([^`\n]+)`$/, "code", 1], [/~~?([^~\n]+)~~?$/, "s", 0], [/==([^=\n]+)==$/, "mark", 2]];
+    for (const [re, tag, ml] of rules) {
+      const m = before.match(re); if (!m) continue;
+      const inner = m[1], full = tag === "s" ? m[0] : (tag === "i" && m[0].length > inner.length + 2 ? m[0].slice(1) : m[0]);
+      const start = off - full.length;
+      const rg = textRange(t, start, off); rg.deleteContents();
+      const el = document.createElement(tag); el.textContent = inner; rg.insertNode(el);
+      const sp = document.createTextNode("\u200b"); el.after(sp); // a spot after the mark so typing goes on plain
+      const s = getSelection(), nr = document.createRange(); nr.setStart(sp, 1); nr.collapse(true); s.removeAllRanges(); s.addRange(nr);
+      readBlock(t, cur);
+      return true;
+    }
+    return false;
   }
   function blockEl(b, num) {
     const ind = indentOf(b);
@@ -2585,13 +2649,15 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       const [p, i] = findBlock(b.id); if (i < 0) return; const cur = p.blocks[i];
       if (t.innerText === "\n") t.textContent = "";
       readBlock(t, cur);
+      const lead = cur.text.replace(/\u00a0/g, " ");
+      if (!e.isComposing && inlineMd(t, cur)) { saveSoon(); return; }
       if (!e.isComposing && cur.type === "text") {
-        for (const [k, ty] of [["### ", "h3"], ["## ", "h2"], ["# ", "h1"], ["- ", "bullet"], ["* ", "bullet"], ["1. ", "num"], ["[] ", "todo"], ["[ ] ", "todo"], ["> ", "toggle"], ['" ', "quote"]]) {
-          if (cur.text.startsWith(k)) { deleteText(t, 0, k.length); readBlock(t, cur); cur.type = ty; if (ty === "todo") cur.checked = false; if (ty === "toggle") cur.open = true; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
+        for (const [k, ty] of [["### ", "h3"], ["## ", "h2"], ["# ", "h1"], ["- ", "bullet"], ["* ", "bullet"], ["+ ", "bullet"], ["1. ", "num"], ["[] ", "todo"], ["[ ] ", "todo"], ["> ", "toggle"], ['" ', "quote"]]) {
+          if (lead.startsWith(k)) { deleteText(t, 0, k.length); readBlock(t, cur); cur.type = ty; if (ty === "todo") cur.checked = false; if (ty === "toggle") cur.open = true; drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
         }
-        if (cur.text === "---") { cur.type = "divider"; cur.text = ""; delete cur.html; const nb = { id: newId(), type: "text", text: "", indent: ind }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
+        if (lead === "---") { cur.type = "divider"; cur.text = ""; delete cur.html; const nb = { id: newId(), type: "text", text: "", indent: ind }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return; }
       }
-      const off = caretOf(t), upto = cur.text.slice(0, off), si = upto.lastIndexOf("/");
+      const off = caretOf(t), upto = btext(t).slice(0, off), si = upto.lastIndexOf("/");
       if (si >= 0 && (si === 0 || /\s/.test(upto[si - 1])) && !/\s/.test(upto.slice(si + 1)) && upto.length - si <= 16) openSlash(b.id, si, upto.slice(si + 1), t);
       else closeSlash();
       saveSoon(true);
@@ -2605,10 +2671,39 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       if (e.isComposing) return;
       const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
       if (mod && !e.altKey) { // formatting shortcuts
-        const cmd = !e.shiftKey && { b: "bold", i: "italic", u: "underline", e: "code", k: "link" }[k] || (e.shiftKey && k === "s" && "strikeThrough");
+        const cmd = !e.shiftKey && { b: "bold", i: "italic", u: "underline", e: "code", k: "link" }[k] || (e.shiftKey && k === "s" && "strikeThrough") || (e.shiftKey && k === "h" && "mark");
         if (cmd) { e.preventDefault(); fmt(cmd, t); return; }
       }
       const [p, i] = findBlock(b.id); if (i < 0) return; const cur = p.blocks[i];
+      // ⌘⌥0–9: turn into (Notion's numbers)
+      if (mod && e.altKey && /^Digit[0-9]$/.test(e.code)) {
+        e.preventDefault(); readBlock(t, cur);
+        const ty = ["text", "h1", "h2", "h3", "todo", "bullet", "num", "toggle", "quote", "page"][Number(e.code.slice(5))];
+        if (ty === "page") { slash.bid = cur.id; slash.start = 0; slash.query = null; pickSlash("page"); return; }
+        cur.type = ty; if (ty === "todo") cur.checked = !!cur.checked; if (ty === "toggle") cur.open = true;
+        drawBlocks(); focusBlock(cur.id, "end"); saveSoon(); return;
+      }
+      if (mod && e.altKey && e.code === "KeyT") { // open / close every toggle
+        e.preventDefault(); readBlock(t, cur); const anyClosed = p.blocks.some((x) => x.type === "toggle" && !x.open);
+        p.blocks.forEach((x) => { if (x.type === "toggle") x.open = anyClosed; }); drawBlocks(); focusBlock(cur.id, "end"); saveSoon(); return;
+      }
+      if (mod && !e.altKey && k === "d") { // duplicate
+        e.preventDefault(); readBlock(t, cur); const end = groupEnd(p.blocks, i);
+        const copies = p.blocks.slice(i, end).filter((x) => x.type !== "page").map((x) => ({ ...JSON.parse(JSON.stringify(x)), id: newId() }));
+        p.blocks.splice(end, 0, ...copies); drawBlocks(); copies[0] && focusBlock(copies[0].id, "end"); saveSoon(); return;
+      }
+      if (mod && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { // move block
+        e.preventDefault(); readBlock(t, cur); const off = caretOf(t);
+        if (e.key === "ArrowUp") { if (i === 0) return; let j = i - 1; while (j > 0 && indentOf(p.blocks[j]) > indentOf(cur)) j--; const g = p.blocks.splice(i, groupEnd(p.blocks, i) - i); p.blocks.splice(j, 0, ...g); }
+        else { const en = groupEnd(p.blocks, i); if (en >= p.blocks.length) return; const ne = groupEnd(p.blocks, en); const g = p.blocks.splice(i, en - i); p.blocks.splice(ne - g.length, 0, ...g); }
+        drawBlocks(); focusBlock(cur.id, off); saveSoon(); return;
+      }
+      if (mod && e.key === "Enter") { // check a to-do / open a toggle
+        e.preventDefault(); readBlock(t, cur); const off = caretOf(t);
+        if (cur.type === "todo") cur.checked = !cur.checked; else if (cur.type === "toggle") cur.open = !cur.open; else return;
+        drawBlocks(); focusBlock(cur.id, off); saveSoon(); return;
+      }
+      if (mod && e.key === "/") { e.preventDefault(); readBlock(t, cur); openBlockMenu(cur.id, t); return; } // turn into / move / delete
       if (e.key === "Tab") { e.preventDefault(); readBlock(t, cur); const off = caretOf(t); if (shiftIndent(p, i, e.shiftKey ? -1 : 1)) { drawBlocks(); focusBlock(cur.id, off); saveSoon(); } return; }
       if (e.key === "Escape") { e.preventDefault(); readBlock(t, cur); t.blur(); selectOnly(cur.id); return; }
       if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); document.execCommand("insertText", false, "\n"); return; }
@@ -2664,11 +2759,11 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     el = el || getSelection().anchorNode?.parentElement?.closest(".bt");
     if (!el) return;
     document.execCommand("styleWithCSS", false, false);
-    if (cmd === "code") {
+    if (cmd === "code" || cmd === "mark") {
       const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return;
-      const r = s.getRangeAt(0), inCode = r.commonAncestorContainer.parentElement?.closest("code");
-      if (inCode && el.contains(inCode)) inCode.replaceWith(...inCode.childNodes);
-      else { const c = document.createElement("code"); c.append(r.extractContents()); r.insertNode(c); s.removeAllRanges(); const nr = document.createRange(); nr.selectNodeContents(c); s.addRange(nr); }
+      const r = s.getRangeAt(0), anc = r.commonAncestorContainer, inTag = (anc.nodeType === 1 ? anc : anc.parentElement)?.closest(cmd);
+      if (inTag && el.contains(inTag)) inTag.replaceWith(...inTag.childNodes);
+      else { const c = document.createElement(cmd); c.append(r.extractContents()); r.insertNode(c); s.removeAllRanges(); const nr = document.createRange(); nr.selectNodeContents(c); s.addRange(nr); }
       el.dispatchEvent(new Event("input"));
     } else if (cmd === "link") {
       const s = getSelection(); if (!s.rangeCount || s.isCollapsed) { toast("링크로 만들 글자를 먼저 골라 주세요"); return; }
@@ -2809,7 +2904,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   function pickSlash(type) {
     const [p, i] = findBlock(slash.bid); closeSlash(); if (i < 0) return;
     const cur = p.blocks[i], el = document.querySelector(`#blocks .blk[data-id="${cur.id}"] .bt`);
-    if (el) { deleteText(el, slash.start, slash.start + 1 + slash.query.length); readBlock(el, cur); }
+    if (slash.query === null) { /* from a shortcut: nothing typed to remove */ }
+    else if (el) { deleteText(el, slash.start, slash.start + 1 + slash.query.length); readBlock(el, cur); }
     else cur.text = (cur.text || "").slice(0, slash.start) + (cur.text || "").slice(slash.start + 1 + slash.query.length);
     if (type === "page") {
       const sibs = S.settings.pages.filter((x) => x.parent === p.id);
@@ -3162,6 +3258,21 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMonth(addMonths(S.view, dx < 0 ? 1 : -1));
   });
   $("menuBtn").onclick = toggleDrawer;
+  // Notion-style shortcuts that work anywhere
+  const travel = (from, to) => { const x = from.pop(); if (!x) return; to.push([S.tab, S.page]); navMoving = true; go(x[0], x[1]); navMoving = false; };
+  document.addEventListener("keydown", (e) => {
+    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea, [contenteditable]");
+    if (mod && !e.shiftKey && !e.altKey && k === "\\") { e.preventDefault(); toggleDrawer(); return; }
+    if (mod && !e.altKey && (k === "/" ) && !typing) { e.preventDefault(); toggleHelp(); return; }
+    if (!mod && !typing && e.key === "?") { e.preventDefault(); toggleHelp(); return; }
+    if (mod && !e.shiftKey && k === "p") { e.preventDefault(); $("searchBg").hidden ? openSearch() : closeSearch(); return; }
+    if (mod && !e.shiftKey && k === "[") { e.preventDefault(); travel(navBack, navFwd); return; }
+    if (mod && !e.shiftKey && k === "]") { e.preventDefault(); travel(navFwd, navBack); return; }
+    if ((mod && !e.shiftKey && k === "n") || (e.altKey && !mod && e.code === "KeyN")) { e.preventDefault(); newPage(S.tab === "page" && e.shiftKey ? S.page : null); return; }
+    if (e.key === "Escape" && !$("helpBg").hidden) { closeHelp(); }
+  });
+  $("helpBtn").onclick = toggleHelp;
+  $("helpBg").addEventListener("click", (e) => { if (e.target === $("helpBg")) closeHelp(); });
   $("drawerClose").onclick = () => { if (wide.matches) toggleDrawer(); else closeDrawer(); };
   $("drawerBg").addEventListener("click", closeDrawer);
   $("newPageBtn").onclick = () => newPage(null);
