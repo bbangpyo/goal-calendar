@@ -6,7 +6,7 @@
 // Both are compared field by field, so checking one goal on the phone and another on the PC keeps both.
 // Nothing counts as sent until the server confirms it; changes made offline survive closing the app.
 //
-// Cloud layout: users/{uid}/data/settings and users/{uid}/data/{YYYY-MM}
+// Cloud layout: users/{uid}/data/settings, users/{uid}/data/{YYYY-MM} and users/{uid}/data/pg-{pageId}
 import { firebaseConfig } from "./firebase-config.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
@@ -37,7 +37,8 @@ export function flatten(state) {
   putList(out, ["settings", "mnotes"], state.settings.mnotes || []);
   putList(out, ["settings", "periods"], state.settings.periods || []);
   putList(out, ["settings", "wishes"], state.settings.wishes || []);
-  putList(out, ["settings", "pages"], state.settings.pages || []);
+  // each page is its own cloud document (pg-<id>), so many long pages never hit the 1 MB per-document limit
+  for (const pg of state.settings.pages || []) for (const [k, v] of Object.entries(pg)) if (k !== "id" && v !== undefined) out.set(["pg-" + pg.id, k].join(SEP), JSON.stringify(v));
   putList(out, ["settings", "pitems"], state.settings.pitems || []);
   for (const [mk, m] of Object.entries(state.months)) {
     for (const [key, d] of Object.entries(m.days || {})) {
@@ -82,7 +83,11 @@ export function fromDocs(docs) {
       mnotes: getList(st.mnotes).filter((n) => typeof n.month === "number"),
       periods: getList(st.periods).filter((g) => typeof g.start === "string" && typeof g.end === "string"),
       wishes: getList(st.wishes),
-      pages: getList(st.pages),
+      pages: (() => { // pg-<id> documents, plus pages older versions kept inside settings
+        const own = Object.entries(docs).filter(([k, v]) => k.startsWith("pg-") && isObj(v) && typeof v.title === "string").map(([k, v]) => ({ id: k.slice(3), ...v }));
+        const ids = new Set(own.map((x) => x.id));
+        return [...getList(st.pages).filter((x) => !ids.has(x.id)), ...own].sort((a, b) => (a.o ?? 0) - (b.o ?? 0) || (a.id < b.id ? -1 : 1));
+      })(),
       pitems: getList(st.pitems).filter((i) => typeof i.page === "string"),
       schedules: getList(st.schedules).filter((g) => typeof g.from === "string" && (((g.rep === "m" || g.rep === "y") && typeof g.day === "number") || (g.rep === "n" && typeof g.nth === "number"))),
     },

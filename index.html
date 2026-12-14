@@ -664,6 +664,66 @@ body.dragging-page, body.dragging-page * { cursor: grabbing !important; user-sel
 .helpbody dt { white-space: nowrap; font-size: .8rem; color: var(--muted); }
 .helpbody dd { margin: 0; font-size: .88rem; }
 .helpbody kbd { font-family: inherit; font-size: .78rem; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--ink); background: var(--sunken); }
+/* ---------- DB views, templates, images ---------- */
+.dbtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 4px 0 8px; }
+.dbtabs button { border: 0; background: none; padding: 6px 10px; font-size: .85rem; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.dbtabs button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+.dbempty { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px; border: 1px dashed var(--line-strong); border-radius: 10px; color: var(--muted); font-size: .9rem; }
+.dbgroup { margin-bottom: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--sunken); color: var(--ink); font-size: .85rem; }
+.board { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
+.bcol { flex: 0 0 230px; background: var(--sunken); border-radius: 12px; padding: 8px; display: grid; gap: 6px; min-height: 60px; transition: background .12s; }
+.bcol.over { background: color-mix(in srgb, var(--todo) 16%, var(--sunken)); }
+.bcolh { display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px; }
+.tagname { background: color-mix(in srgb, var(--todo) 18%, transparent); color: var(--todo); font-weight: 700; font-size: .8rem; padding: 2px 8px; border-radius: 6px; }
+.tagname.none { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); }
+.bcard { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); display: grid; gap: 5px; }
+.bcard:hover { border-color: var(--line-strong); }
+.bcard.dragging { opacity: .4; }
+.bcard b { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+.chips2 { display: flex; flex-wrap: wrap; gap: 4px; }
+.chipv { font-size: .72rem; color: var(--muted); background: var(--sunken); border-radius: 5px; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chipv.sel { color: var(--todo); background: color-mix(in srgb, var(--todo) 14%, transparent); font-weight: 600; }
+.dblist { display: grid; gap: 2px; }
+.lrow { display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; padding: 8px 6px; border-radius: 8px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.lrow:hover { background: var(--sunken); }
+.lt2 { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbcalh { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.dbcalh b { flex: 1; text-align: center; }
+.dbcalh .arrow { border: 0; background: none; width: 32px; height: 32px; border-radius: 50%; font-size: 1.2rem; color: var(--ink); }
+.ddow, .dgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ddow span { text-align: center; font-size: .72rem; color: var(--muted); padding-bottom: 4px; }
+.dgrid { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.dcell { min-height: 76px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 3px; display: grid; align-content: start; gap: 2px; cursor: cell; min-width: 0; }
+.dcell:hover { background: var(--sunken); }
+.dcell.out { opacity: .45; }
+.dcell .dn { font-size: .75rem; color: var(--muted); }
+.dcell.today .dn { color: var(--today); font-weight: 800; }
+.dchip { border: 0; background: color-mix(in srgb, var(--todo) 16%, transparent); color: var(--ink); font-size: .7rem; text-align: left; padding: 1px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmenu.rowed { width: 290px; max-height: 70vh; }
+.rfield { display: grid; gap: 3px; padding: 4px 6px; font-size: .78rem; color: var(--muted); }
+.rfield input { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-size: 16px; background: var(--sunken); color: var(--ink); font-family: inherit; }
+.rfield.chk { grid-template-columns: 1fr auto; align-items: center; }
+.rfield.chk input { width: 20px; height: 20px; accent-color: var(--todo); }
+.racts { display: flex; justify-content: space-between; gap: 8px; padding: 8px 6px 4px; }
+.racts .primary { padding: 7px 16px; }
+.tplbar { margin: 18px 0 0; padding: 12px; border: 1px dashed var(--line-strong); border-radius: 12px; }
+.tplbar .sh { font-size: .78rem; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+.tpls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.tpls button { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 12px; font-size: .88rem; color: var(--ink); }
+.tpls button:hover { background: var(--sunken); }
+.tpls button.mine { border-style: dashed; }
+.b-image { display: block; padding-left: 26px; }
+.imgset { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px; background: var(--sunken); border-radius: 10px; }
+.imgset input { flex: 1; min-width: 200px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 16px; background: var(--surface); color: var(--ink); }
+.imgset .hint { flex-basis: 100%; }
+.imgfig { margin: 6px 0; position: relative; }
+.imgfig img { max-width: 100%; border-radius: 8px; display: block; }
+.imgcap { font-size: .82rem; color: var(--muted); padding: 4px 2px; outline: none; }
+.imgcap:empty::before { content: attr(data-ph); color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.imgchange { position: absolute; top: 8px; right: 8px; border: 0; background: rgba(0,0,0,.55); color: #fff; border-radius: 6px; padding: 3px 8px; font-size: .75rem; opacity: 0; }
+.imgfig:hover .imgchange { opacity: 1; }
+@media (hover: none) { .imgchange { opacity: .8; } }
+.imgerr { padding: 14px; background: var(--sunken); border-radius: 8px; color: var(--muted); font-size: .85rem; }
 /* ---------- 표 데이터베이스 ---------- */
 .b-table { display: block; padding-left: 26px; }
 .dbwrap { margin: 6px 0; }
@@ -2057,6 +2117,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   // ---------- 검색 (⌘K) ----------
   const strip = (t) => String(t || "").toLowerCase();
   function blockTexts(b) {
+    if (b.type === "image") return [b.caption || ""];
     if (b.type === "table") return (b.rows || []).flatMap((r) => Object.values(r.cells || {}).map(String));
     return [b.text || "", b.body || ""];
   }
@@ -2214,6 +2275,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       const rows = treeRow({ key: p.id, pid: p.id, depth, icon: pageIcon(p), text: p.title || "제목 없음", dim: !p.title, on: S.tab === "page" && S.page === p.id,
         click: () => go("page", p.id), kids: kids.length > 0, plus: () => newPage(p.id),
         menu: [[p.fav ? "즐겨찾기 해제" : "즐겨찾기에 추가", () => { p.fav = !p.fav; menuFor = null; $("pageView").dataset.id = ""; save(); }], ["하위 페이지 추가", () => newPage(p.id)],
+          [p.tpl ? "템플릿에서 빼기" : "템플릿으로 쓰기", () => { p.tpl = !p.tpl; menuFor = null; $("pageView").dataset.id = ""; save(); }], ["Markdown으로 내보내기", () => { menuFor = null; renderDrawer(); exportPage(p); }],
           ["이름 바꾸기", () => { menuFor = null; renaming = p.id; renderDrawer(); }], ["삭제", () => deletePage(p.id), true]] });
       return treeOpen.has(p.id) ? [...rows, ...pageTree(p.id, depth + 1)] : rows;
     });
@@ -2292,13 +2354,13 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const BLOCKS = [["text", "텍스트", "T", "text 텍스트 글 본문"], ["h1", "제목 1", "H1", "h1 heading 제목1 큰"], ["h2", "제목 2", "H2", "h2 heading 제목2 중간"],
     ["h3", "제목 3", "H3", "h3 heading 제목3 작은"], ["todo", "할 일 목록", "☐", "todo 할일 체크 check 할 일"], ["bullet", "글머리 기호 목록", "•", "bullet 글머리 목록 list 불릿"],
     ["num", "번호 매기기 목록", "1.", "number numbered 번호 목록"], ["toggle", "토글 목록", "▸", "toggle 토글 접기"], ["quote", "인용", "❝", "quote 인용"],
-    ["divider", "구분선", "—", "divider 구분선 line hr 선"], ["callout", "콜아웃", "💡", "callout 콜아웃 강조 박스"], ["page", "페이지", "▤", "page 페이지 하위 subpage"], ["table", "표 (데이터베이스)", "▦", "table database db 표 데이터베이스 디비"]];
+    ["divider", "구분선", "—", "divider 구분선 line hr 선"], ["callout", "콜아웃", "💡", "callout 콜아웃 강조 박스"], ["page", "페이지", "▤", "page 페이지 하위 subpage"], ["table", "표 (데이터베이스)", "▦", "table database db 표 데이터베이스 디비 보드 board"], ["image", "이미지", "▣", "image 이미지 사진 그림 img picture"]];
   const PH = { text: "'/'를 입력해 블록 고르기", h1: "제목 1", h2: "제목 2", h3: "제목 3", todo: "할 일", bullet: "목록", num: "목록", toggle: "토글", quote: "인용", callout: "내용을 입력하세요" };
   const LISTY = new Set(["todo", "bullet", "num"]);
   const curPage = () => S.settings.pages.find((p) => p.id === S.page);
   const findBlock = (id) => { const p = curPage(); return [p, p ? p.blocks.findIndex((b) => b.id === id) : -1]; };
   let pageSaveT = 0, savePending = false;
-  function saveSoon(typing) { histRecord(typing === true); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
+  function saveSoon(typing) { histRecord(typing === true); if ($("tplBar")) setTimeout(hideTplBar, 0); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
   function flushSave() { if (!savePending) return; savePending = false; clearTimeout(pageSaveT); persist(); window.GCSync?.changed(); }
   const btext = (el) => el.innerText.replace(/\n$/, "");
   function caretOf(el) {
@@ -2336,6 +2398,198 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const col = b.cols.find((c) => c.id === s.col); if (!col) return rows;
     const k = (r) => { const v = cellVal(r, col); return col.type === "number" ? (v == null || v === "" ? -Infinity : Number(v)) : col.type === "check" ? (v ? 1 : 0) : String(v ?? ""); };
     return rows.sort((a, c) => { const x = k(a), y = k(c); return (x < y ? -1 : x > y ? 1 : 0) * (s.dir === "desc" ? -1 : 1); });
+  }
+  // ---------- 데이터베이스 보기: 표 · 보드 · 목록 · 캘린더 ----------
+  const VIEWS = [["table", "표"], ["board", "보드"], ["list", "목록"], ["cal", "캘린더"]];
+  const dbMonth = {};
+  const titleCol = (b) => b.cols.find((c) => c.type === "text") || b.cols[0];
+  const rowTitle = (b, r) => String(cellVal(r, titleCol(b)) ?? "").trim() || "제목 없음";
+  function dbEl(b) {
+    if (!b.cols) Object.assign(b, newTable());
+    const view = b.view || "table";
+    const tabs = h("div", { class: "dbtabs", role: "tablist" }, VIEWS.map(([v, label]) => h("button", { type: "button", role: "tab", "aria-selected": String(view === v), class: view === v ? "on" : "",
+      text: label, onclick: () => dbUpdate(b.id, (blk) => { blk.view = v; }, true) })));
+    const body = view === "board" ? boardEl(b) : view === "list" ? listEl(b) : view === "cal" ? dbCalEl(b) : tableEl(b);
+    return h("div", { class: "dbouter" }, tabs, body);
+  }
+  // a little chip for a cell value (used by board, list, calendar)
+  function propChips(b, r, skip) {
+    return b.cols.filter((c) => c.id !== skip && c !== titleCol(b)).map((c) => {
+      const v = cellVal(r, c); if (v === undefined || v === null || v === "" || v === false) return null;
+      const txt = c.type === "check" ? "✓ " + c.name : c.type === "date" ? md(v) : c.type === "number" ? Number(v).toLocaleString("ko-KR") : String(v);
+      return h("span", { class: "chipv" + (c.type === "select" ? " sel" : ""), title: c.name, text: txt });
+    }).filter(Boolean);
+  }
+  function boardEl(b) {
+    let g = b.cols.find((c) => c.id === b.groupBy && c.type === "select") || b.cols.find((c) => c.type === "select");
+    if (!g) return h("div", { class: "dbempty" }, h("span", { text: "보드는 '선택' 열로 묶어요." }),
+      h("button", { type: "button", class: "btn", text: "+ '상태' 선택 열 만들기", onclick: () => dbUpdate(b.id, (blk) => { blk.cols.push({ id: newId(), name: "상태", type: "select" }); }, true) }));
+    const vals = []; for (const r of b.rows || []) { const v = cellVal(r, g); if (v && !vals.includes(v)) vals.push(v); }
+    const groups = [...vals, ""];
+    const cols = b.cols.filter((c) => c.type === "select");
+    const pick = cols.length > 1 ? h("select", { class: "dbgroup", "aria-label": "묶을 열" }, cols.map((c) => h("option", { value: c.id, text: c.name + "(으)로 묶기" }))) : null;
+    if (pick) { pick.value = g.id; pick.addEventListener("change", () => dbUpdate(b.id, (blk) => { blk.groupBy = pick.value; }, true)); }
+    return h("div", {}, pick, h("div", { class: "board" }, groups.map((gv) => {
+      const rows = (b.rows || []).filter((r) => (cellVal(r, g) || "") === gv);
+      const col = h("div", { class: "bcol" },
+        h("div", { class: "bcolh" }, h("span", { class: "tagname" + (gv ? "" : " none"), text: gv || "없음" }), h("span", { class: "sub num", text: rows.length })),
+        ...rows.map((r) => { const card = h("div", { class: "bcard", draggable: "true", tabindex: "0", "data-row": r.id, onclick: (e) => openRowEditor(b.id, r.id, e.currentTarget) },
+          h("b", { text: rowTitle(b, r) }), h("div", { class: "chips2" }, propChips(b, r, g.id)));
+          card.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/row", r.id); e.dataTransfer.effectAllowed = "move"; card.classList.add("dragging"); });
+          card.addEventListener("dragend", () => card.classList.remove("dragging"));
+          card.addEventListener("keydown", (e) => { if (e.key === "Enter") openRowEditor(b.id, r.id, card); });
+          return card; }),
+        h("button", { type: "button", class: "dbadd", text: "+ 새로 만들기", onclick: () => { const nid = newId(); dbUpdate(b.id, (blk) => blk.rows.push({ id: nid, cells: gv ? { [g.id]: gv } : {} }), true);
+          setTimeout(() => { const c = document.querySelector(`#blocks [data-row="${nid}"]`); c && openRowEditor(b.id, nid, c); }, 0); } }));
+      col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("over"); });
+      col.addEventListener("dragleave", () => col.classList.remove("over"));
+      col.addEventListener("drop", (e) => { e.preventDefault(); col.classList.remove("over"); const rid = e.dataTransfer.getData("text/row"); if (!rid) return;
+        dbUpdate(b.id, (blk) => { const row = blk.rows.find((x) => x.id === rid); if (row) { row.cells ||= {}; if (gv) row.cells[g.id] = gv; else delete row.cells[g.id]; } }, true); });
+      return col;
+    })));
+  }
+  function listEl(b) {
+    const rows = sortedRows(b);
+    return h("div", { class: "dblist" }, ...(rows.length ? rows.map((r) => h("button", { type: "button", class: "lrow", "data-row": r.id, onclick: (e) => openRowEditor(b.id, r.id, e.currentTarget) },
+      h("span", { class: "lt2", text: rowTitle(b, r) }), h("span", { class: "chips2" }, propChips(b, r)))) : [h("div", { class: "empty", text: "아직 행이 없어요." })]),
+      h("button", { type: "button", class: "dbadd", text: "+ 새로 만들기", onclick: () => { const nid = newId(); dbUpdate(b.id, (blk) => blk.rows.push({ id: nid, cells: {} }), true);
+        setTimeout(() => { const c = document.querySelector(`#blocks [data-row="${nid}"]`); c && openRowEditor(b.id, nid, c); }, 0); } }));
+  }
+  function dbCalEl(b) {
+    const dc = b.cols.find((c) => c.id === b.dateCol && c.type === "date") || b.cols.find((c) => c.type === "date");
+    if (!dc) return h("div", { class: "dbempty" }, h("span", { text: "캘린더는 '날짜' 열로 보여줘요." }),
+      h("button", { type: "button", class: "btn", text: "+ '날짜' 열 만들기", onclick: () => dbUpdate(b.id, (blk) => { blk.cols.push({ id: newId(), name: "날짜", type: "date" }); }, true) }));
+    const mk = dbMonth[b.id] || mKey(today()), [y, m] = mk.split("-").map(Number);
+    const first = mk + "-01", last = ymd(new Date(y, m, 0)), t = today();
+    const cells = [];
+    for (let ds = mondayOf(first); ds <= last || wd(ds) !== 0; ds = addDays(ds, 1)) {
+      const rows = (b.rows || []).filter((r) => cellVal(r, dc) === ds);
+      cells.push(h("div", { class: "dcell" + (mKey(ds) !== mk ? " out" : "") + (ds === t ? " today" : ""), onclick: (e) => {
+          if (e.target.closest(".dchip")) return;
+          const nid = newId(); dbUpdate(b.id, (blk) => blk.rows.push({ id: nid, cells: { [dc.id]: ds } }), true);
+          setTimeout(() => { const c = document.querySelector(`#blocks .blk[data-id="${b.id}"] .dcell`); c && openRowEditor(b.id, nid, c); }, 0);
+        } },
+        h("span", { class: "dn num", text: parse(ds).getDate() }),
+        ...rows.map((r) => h("button", { type: "button", class: "dchip", "data-row": r.id, text: rowTitle(b, r), onclick: (e) => { e.stopPropagation(); openRowEditor(b.id, r.id, e.currentTarget); } }))));
+    }
+    const nav = (d) => { dbMonth[b.id] = addMonths(mk, d); drawBlocks(); };
+    return h("div", { class: "dbcal" },
+      h("div", { class: "dbcalh" }, h("button", { type: "button", class: "arrow", text: "‹", "aria-label": "이전 달", onclick: () => nav(-1) }),
+        h("b", { class: "num", text: `${y}년 ${m}월` }), h("button", { type: "button", class: "arrow", text: "›", "aria-label": "다음 달", onclick: () => nav(1) }),
+        h("button", { type: "button", class: "btn", text: "오늘", onclick: () => { dbMonth[b.id] = mKey(today()); drawBlocks(); } })),
+      h("div", { class: "ddow" }, ...["일", "월", "화", "수", "목", "금", "토"].map((d) => h("span", { text: d }))),
+      h("div", { class: "dgrid" }, ...cells),
+      h("p", { class: "hint", text: "빈 칸을 누르면 그날로 새 행이 생겨요." }));
+  }
+  // edit every cell of one row (board card, list row, calendar chip)
+  let rowEditing = null;
+  function openRowEditor(bid, rid, anchor) {
+    const [p, i] = findBlock(bid); const b = p?.blocks[i]; const row = b?.rows.find((x) => x.id === rid); if (!row) return;
+    const m = $("bmenu"), r = anchor.getBoundingClientRect();
+    rowEditing = bid;
+    const field = (c) => {
+      const v = cellVal(row, c);
+      const set = (val, typing) => dbUpdate(bid, (blk) => { const rw = blk.rows.find((x) => x.id === rid); if (rw) { rw.cells ||= {}; rw.cells[c.id] = val; } }, false, typing);
+      let inp;
+      if (c.type === "check") { inp = h("input", { type: "checkbox" }); inp.checked = !!v; inp.addEventListener("change", () => set(inp.checked)); }
+      else {
+        inp = h("input", { type: c.type === "date" ? "date" : "text", value: v ?? "", inputmode: c.type === "number" ? "decimal" : null, list: c.type === "select" ? "rl-" + c.id : null, autocomplete: "off" });
+        inp.addEventListener("input", () => set(c.type === "number" ? inp.value.replace(/[^0-9.-]/g, "") : inp.value, true));
+      }
+      const opts = c.type === "select" ? h("datalist", { id: "rl-" + c.id }, ...[...new Set(b.rows.map((x) => cellVal(x, c)).filter(Boolean))].map((x) => h("option", { value: x }))) : null;
+      return h("label", { class: "rfield" + (c.type === "check" ? " chk" : "") }, h("span", { text: c.name }), inp, opts);
+    };
+    m.replaceChildren(h("div", { class: "sh", text: "행 편집" }), ...b.cols.map(field),
+      h("div", { class: "racts" },
+        h("button", { type: "button", class: "danger", text: "행 삭제", onclick: () => { dbUpdate(bid, (blk) => { blk.rows = blk.rows.filter((x) => x.id !== rid); }); closeBlockMenu(); } }),
+        h("button", { type: "button", class: "primary", text: "닫기", onclick: closeBlockMenu })));
+    m.hidden = false; m.classList.add("rowed");
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - 300)) + "px";
+    m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + "px";
+    setTimeout(() => m.querySelector("input")?.focus(), 20);
+  }
+
+  // ---------- 템플릿 ----------
+  const T = (type, text, extra) => ({ id: newId(), type, text: text || "", ...(extra || {}) });
+  const TEMPLATES = [
+    ["회의록", "📝", () => [T("h2", "안건"), T("bullet", ""), T("h2", "논의 내용"), T("text", ""), T("h2", "결정된 것"), T("bullet", ""), T("h2", "할 일"), T("todo", "", { checked: false })]],
+    ["일기", "📖", () => [T("callout", "오늘 기분: "), T("h3", "오늘 있었던 일"), T("text", ""), T("h3", "감사한 것"), T("bullet", ""), T("h3", "내일 할 일"), T("todo", "", { checked: false })]],
+    ["할 일 목록", "✅", () => [T("h3", "오늘"), T("todo", "", { checked: false }), T("h3", "이번 주"), T("todo", "", { checked: false }), T("h3", "언젠가"), T("todo", "", { checked: false })]],
+    ["독서 기록", "📚", () => [T("callout", "저자: \n읽은 날: \n별점: ⭐⭐⭐⭐⭐"), T("h2", "기억에 남는 문장"), T("quote", ""), T("h2", "생각"), T("text", "")]],
+    ["가계부", "💰", () => { const tb = { id: newId(), type: "table", ...newTable() }; tb.cols = [{ id: newId(), name: "내용", type: "text" }, { id: newId(), name: "분류", type: "select" }, { id: newId(), name: "금액", type: "number" }, { id: newId(), name: "날짜", type: "date" }]; return [tb, T("text", "")]; }],
+  ];
+  const freshPage = (p) => !p.title && p.blocks.length === 1 && p.blocks[0].type === "text" && !p.blocks[0].text;
+  function copyBlocks(list) { return (list || []).filter((x) => x.type !== "page").map((x) => ({ ...JSON.parse(JSON.stringify(x)), id: newId() })); }
+  function applyTemplate(title, icon, blocks) {
+    const p = curPage(); if (!p) return;
+    p.title = title; if (icon) p.icon = icon; p.blocks = blocks.length ? blocks : [T("text", "")];
+    $("pageView").dataset.id = ""; save(); renderPage();
+  }
+  function tplBar(p) {
+    if (!freshPage(p)) return null;
+    const mine = S.settings.pages.filter((x) => x.tpl && !x.trashed && x.id !== p.id);
+    return h("div", { class: "tplbar", id: "tplBar" }, h("div", { class: "sh", text: "템플릿으로 시작하기" }),
+      h("div", { class: "tpls" }, ...TEMPLATES.map(([name, ic, make]) => h("button", { type: "button", onclick: () => applyTemplate(name, ic, make()) }, h("span", { text: ic }), h("span", { text: name }))),
+        ...mine.map((x) => h("button", { type: "button", class: "mine", onclick: () => applyTemplate(x.title, x.icon, copyBlocks(x.blocks)) }, h("span", { text: x.icon || "▤" }), h("span", { text: x.title || "제목 없음" })))),
+      h("div", { class: "hint", text: "그냥 쓰기 시작하면 빈 페이지로 시작해요. 내 페이지도 사이드바 ⋯ → '템플릿으로 쓰기'로 여기에 넣을 수 있어요." }));
+  }
+  function hideTplBar() { const p = curPage(); if ($("tplBar") && p && !freshPage(p)) $("tplBar").remove(); }
+
+  // ---------- Markdown 내보내기 ----------
+  function htmlToMd(html) {
+    const tpl = document.createElement("template"); tpl.innerHTML = html;
+    const walk = (n) => [...n.childNodes].map((c) => {
+      if (c.nodeType === 3) return c.nodeValue;
+      const inner = walk(c), t = c.tagName;
+      return t === "B" ? `**${inner}**` : t === "I" ? `*${inner}*` : t === "S" ? `~~${inner}~~` : t === "CODE" ? "`" + inner + "`" : t === "MARK" ? `==${inner}==` : t === "A" ? `[${inner}](${c.getAttribute("href")})` : inner;
+    }).join("");
+    return walk(tpl.content);
+  }
+  function pageToMd(p) {
+    const lines = ["# " + (p.icon ? p.icon + " " : "") + (p.title || "제목 없음"), ""];
+    let n = 0;
+    for (const b of p.blocks || []) {
+      const pad = "  ".repeat(b.indent || 0), txt = b.html ? htmlToMd(b.html) : (b.text || "");
+      n = b.type === "num" ? n + 1 : 0;
+      if (b.type === "table") {
+        const cols = b.cols || []; lines.push("| " + cols.map((c) => c.name).join(" | ") + " |", "| " + cols.map(() => "---").join(" | ") + " |");
+        for (const r of b.rows || []) lines.push("| " + cols.map((c) => { const v = cellVal(r, c); return c.type === "check" ? (v ? "✓" : "") : String(v ?? "").replace(/\|/g, "\\|"); }).join(" | ") + " |");
+        lines.push(""); continue;
+      }
+      if (b.type === "page") { const pg = S.settings.pages.find((x) => x.id === b.ref); lines.push(pad + "📄 " + (pg?.title || "제목 없음")); continue; }
+      if (b.type === "image") { if (b.url) lines.push(pad + `![${b.caption || ""}](${b.url})`); continue; }
+      const pre = { h1: "# ", h2: "## ", h3: "### ", bullet: "- ", num: n + ". ", todo: b.checked ? "- [x] " : "- [ ] ", quote: "> ", callout: "> 💡 ", toggle: (b.size ? { h1: "# ", h2: "## ", h3: "### " }[b.size] : "- ") }[b.type] || "";
+      if (b.type === "divider") { lines.push("---"); continue; }
+      lines.push(pad + pre + txt.replace(/\n/g, "\n" + pad + (b.type === "quote" || b.type === "callout" ? "> " : "")));
+    }
+    return lines.join("\n") + "\n";
+  }
+  async function exportPage(p) {
+    const name = (p.title || "제목 없음").replace(/[\\/:*?"<>|]/g, "_") + ".md";
+    const file = new File([pageToMd(p)], name, { type: "text/markdown" });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e?.name === "AbortError") return; }
+    const a = h("a", { href: URL.createObjectURL(file), download: name }); document.body.append(a); a.click(); a.remove();
+    toast("Markdown 파일로 저장했어요");
+  }
+
+  // ---------- 이미지 블록 (주소로) ----------
+  function imageEl(b) {
+    const url = safeLink(b.url);
+    if (!url) {
+      const inp = h("input", { placeholder: "이미지 주소 붙여넣기 (https://…jpg, png 등)", "aria-label": "이미지 주소", autocomplete: "off", spellcheck: "false" });
+      const go2 = () => { const u = safeLink(inp.value); if (!u) { toast("이미지 주소를 넣어 주세요"); return; } dbUpdate(b.id, (blk) => { blk.url = u; }, true); };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); go2(); } });
+      return h("div", { class: "imgset" }, inp, h("button", { type: "button", class: "primary", text: "넣기", onclick: go2 }),
+        h("p", { class: "hint", text: "인터넷에 있는 이미지의 주소를 넣어요. 사진 파일 올리기는 아직 안 돼요." }));
+    }
+    const cap = h("div", { class: "imgcap", contenteditable: "true", "data-ph": "설명 쓰기", role: "textbox", "aria-label": "이미지 설명" });
+    cap.textContent = b.caption || "";
+    cap.addEventListener("input", () => dbUpdate(b.id, (blk) => { blk.caption = btext(cap); }, false, true));
+    cap.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+    const img = h("img", { src: url, alt: b.caption || "이미지", loading: "lazy", referrerpolicy: "no-referrer" });
+    img.addEventListener("error", () => { img.replaceWith(h("div", { class: "imgerr", text: "이미지를 불러오지 못했어요. 주소를 확인해 주세요." })); });
+    return h("figure", { class: "imgfig" }, h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, img), cap,
+      h("button", { type: "button", class: "imgchange", text: "주소 바꾸기", onclick: () => dbUpdate(b.id, (blk) => { delete blk.url; }, true) }));
   }
   function tableEl(b) {
     if (!b.cols) Object.assign(b, newTable());
@@ -2517,8 +2771,12 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         h("div", { class: "pacts" },
           p.icon ? null : h("button", { type: "button", text: "☺ 아이콘 추가", onclick: (e) => openIconPicker(p.id, e.currentTarget) }),
           h("button", { type: "button", class: p.fav ? "on" : "", text: p.fav ? "★ 즐겨찾기" : "☆ 즐겨찾기", "aria-pressed": String(!!p.fav),
-            onclick: () => { const pp = curPage(); pp.fav = !pp.fav; $("pageView").dataset.id = ""; save(); } }))),
+            onclick: () => { const pp = curPage(); pp.fav = !pp.fav; $("pageView").dataset.id = ""; save(); } }),
+          h("button", { type: "button", class: p.tpl ? "on" : "", text: p.tpl ? "▣ 템플릿으로 쓰는 중" : "▣ 템플릿으로 쓰기",
+            onclick: () => { const pp = curPage(); pp.tpl = !pp.tpl; $("pageView").dataset.id = ""; save(); toast(pp.tpl ? "새 페이지에서 이 페이지를 템플릿으로 고를 수 있어요" : "템플릿에서 뺐어요"); } }),
+          h("button", { type: "button", text: "↓ 내보내기", title: "Markdown 파일로 저장", onclick: () => exportPage(curPage()) }))),
       title, h("div", { class: "blocks", id: "blocks", tabindex: "-1" }, ),
+      tplBar(p),
       h("div", { class: "bfill", onclick: clickBelow, title: "눌러서 이어 쓰기" }),
       h("p", { class: "hint", text: "'/' 블록 · '# ' 제목 · '- ' 목록 · '[] ' 할 일 · '> ' 토글 · Tab 들여쓰기 · 글자 드래그 → 서식 · ⋮⋮ 끌어서 옮기기 · Esc 블록 선택" }),
     ].filter(Boolean));
@@ -2624,7 +2882,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); moveFocus(b.id, e.key === "ArrowUp" ? -1 : 1); }
       if (e.key === "Escape") { e.preventDefault(); selectOnly(b.id); }
     };
-    if (b.type === "table") { wrap.append(tableEl(b)); return wrap; }
+    if (b.type === "table") { wrap.append(dbEl(b)); return wrap; }
+    if (b.type === "image") { wrap.append(imageEl(b)); return wrap; }
     if (b.type === "divider") { wrap.tabIndex = 0; wrap.append(h("hr")); wrap.addEventListener("keydown", solidKeys); return wrap; }
     if (b.type === "page") {
       const pg = S.settings.pages.find((x) => x.id === b.ref);
@@ -2932,6 +3191,13 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       persist(); window.GCSync?.changed();
       go("page", np.id); setTimeout(() => $("pTitle")?.focus(), 60); return;
     }
+    if (type === "image") {
+      const ib = { id: newId(), type: "image" };
+      if (cur.text) p.blocks.splice(i + 1, 0, ib); else p.blocks.splice(i, 1, ib);
+      if (p.blocks[p.blocks.length - 1].id === ib.id) p.blocks.push({ id: newId(), type: "text", text: "" });
+      drawBlocks(); saveSoon();
+      setTimeout(() => document.querySelector(`#blocks .blk[data-id="${ib.id}"] input`)?.focus(), 0); return;
+    }
     if (type === "table") {
       const tb = { id: newId(), type: "table", ...newTable() };
       if (cur.text) p.blocks.splice(i + 1, 0, tb); else p.blocks.splice(i, 1, tb);
@@ -2963,7 +3229,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       h("button", { type: "button", text: "← 내어쓰기 (⇧Tab)", onclick: act((p, i) => { shiftIndent(p, i, -1); }) }),
       h("button", { type: "button", text: "⧉ 복제", onclick: act((p, i) => { if (p.blocks[i].type !== "page") p.blocks.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(p.blocks[i])), id: newId() }); }) }),
       h("div", { class: "sh", text: "전환" }),
-      ...BLOCKS.filter(([ty]) => !["page", "divider", "table"].includes(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { for (const b of many ? p.blocks.filter((x) => selIds.has(x.id)) : [p.blocks[i]]) { if (b.type === "page" || b.type === "divider" || b.type === "table") continue; b.type = ty; if (ty === "todo") b.checked = !!b.checked; if (ty === "toggle") b.open = true; } }) },
+      ...BLOCKS.filter(([ty]) => !["page", "divider", "table", "image"].includes(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { for (const b of many ? p.blocks.filter((x) => selIds.has(x.id)) : [p.blocks[i]]) { if (b.type === "page" || b.type === "divider" || b.type === "table") continue; b.type = ty; if (ty === "todo") b.checked = !!b.checked; if (ty === "toggle") b.open = true; } }) },
         h("span", { class: "si", text: ic }), h("span", { text: label }))),
       h("button", { type: "button", class: "danger", text: many ? `선택한 ${selIds.size}개 삭제` : "삭제", onclick: act((p, i) => {
         if (many) { const ids = new Set(selGroupIds()); p.blocks = p.blocks.filter((b) => !ids.has(b.id)); clearSel(); } else p.blocks.splice(i, groupEnd(p.blocks, i) - i);
@@ -2972,7 +3238,11 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     m.style.left = Math.min(r.left, innerWidth - 230) + "px";
     m.style.top = Math.min(r.bottom + 4, innerHeight - 380) + "px";
   }
-  function closeBlockMenu() { const m = $("bmenu"); if (m) m.hidden = true; }
+  function closeBlockMenu() {
+    const m = $("bmenu"); if (!m || m.hidden) return;
+    m.hidden = true; m.classList.remove("rowed");
+    if (rowEditing) { rowEditing = null; drawBlocks(); }
+  }
   function renderTabs() {
     document.querySelectorAll(".pane").forEach((el) => el.classList.toggle("active", el.dataset.pane === S.tab));
     $("main").dataset.tab = S.tab;
@@ -3325,7 +3595,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   });
   $("wishShow").addEventListener("change", () => { try { localStorage.setItem("goal-calendar:hidewish", $("wishShow").checked ? "0" : "1"); } catch (e) {} renderDrawer(); });
   document.addEventListener("click", (e) => {
-    if (!$("bmenu").hidden && !$("bmenu").contains(e.target) && !e.target.closest(".bh")) closeBlockMenu();
+    // the click that opened the menu must not close it again
+    if (!$("bmenu").hidden && !$("bmenu").contains(e.target) && !e.target.closest(".bh, .dbh, .bcard, .lrow, .dchip, .dcell")) closeBlockMenu();
     if (menuFor && !e.target.closest("#drawer")) { menuFor = null; renderDrawer(); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeBlockMenu(); });
