@@ -2895,33 +2895,63 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
 
   // ---------- 실행 취소 (페이지마다) ----------
-  const hist = { pid: null, stack: [], redo: [], t: 0 };
+  // each step remembers where the cursor was, so undo puts it back right there
+  const hist = { pid: null, stack: [], redo: [], t: 0, typing: false, n: 0, at: null };
   const snapOf = (p) => JSON.stringify({ title: p.title || "", blocks: p.blocks || [] });
-  function histReset(p) { hist.pid = p.id; hist.stack = [snapOf(p)]; hist.redo = []; hist.t = 0; }
+  let lastTyped = "";
+  document.addEventListener("beforeinput", (e) => { lastTyped = e.inputType === "insertText" || e.inputType === "insertCompositionText" ? (e.data || "") : e.inputType; }, true);
+  function caretInfo() {
+    const a = document.activeElement; if (!a) return null;
+    if (a.id === "pTitle") return { part: "title", off: a.selectionStart ?? 0 };
+    const blk = a.closest?.("#blocks .blk"); if (!blk) return null;
+    if (a.classList.contains("bt")) return { id: blk.dataset.id, part: "bt", off: caretOf(a) };
+    if (a.classList.contains("tbody")) return { id: blk.dataset.id, part: "tbody", off: caretOf(a) };
+    return { id: blk.dataset.id, part: "bt", off: 0 };
+  }
+  // the character just typed (before the cursor): a space or line break ends an undo step
+  function charBeforeCaret() {
+    const a = document.activeElement; if (!a) return "";
+    if (a.id === "pTitle") return a.value[(a.selectionStart || 1) - 1] || "";
+    if (a.classList?.contains("bt") || a.classList?.contains("tbody")) { const o = caretOf(a); return a.textContent.replace(/\u200b/g, " ")[o - 1] || ""; }
+    return "";
+  }
+  function putCaret(c) {
+    if (!c) return false;
+    if (c.part === "title") { const t = $("pTitle"); if (!t) return false; t.focus(); const o = Math.min(c.off, t.value.length); t.setSelectionRange(o, o); return true; }
+    const wrap = document.querySelector(`#blocks .blk[data-id="${c.id}"]`); if (!wrap) return false;
+    const el = wrap.querySelector(c.part === "tbody" ? ".tbody" : ".bt") || wrap.querySelector(".bt");
+    if (!el) { wrap.focus?.(); return true; }
+    setCaret(el, Math.min(c.off, el.textContent.length)); return true;
+  }
+  function histReset(p) { hist.pid = p.id; hist.stack = [{ s: snapOf(p), at: null }]; hist.redo = []; hist.t = 0; hist.typing = false; hist.n = 0; }
   function histRecord(typing) {
     const p = curPage(); if (!p || hist.pid !== p.id) return;
     const s = snapOf(p), top = hist.stack.length - 1;
-    if (hist.stack[top] === s) return;
-    const now = Date.now();
-    if (typing && hist.typing && now - hist.t < 800 && hist.stack.length > 1) hist.stack[top] = s; else hist.stack.push(s); // a burst of typing = one step
-    hist.typing = typing;
-    hist.t = now; hist.redo = [];
-    if (hist.stack.length > 200) hist.stack.shift();
+    if (hist.stack[top].s === s) return;
+    const now = Date.now(), at = caretInfo();
+    // typing is grouped a little at a time: a word, a short pause or about a dozen keystrokes is one step
+    const sameSpot = at && hist.at && at.id === hist.at.id && at.part === hist.at.part;
+    const merge = typing && hist.typing && sameSpot && now - hist.t < 700 && hist.n < 12 && hist.stack.length > 1 && !/\s/.test(hist.lastChar || "");
+    if (merge) { hist.stack[top] = { s, at }; hist.n++; } else { hist.stack.push({ s, at }); hist.n = 1; }
+    hist.typing = typing; hist.at = at; hist.t = now; hist.redo = []; hist.lastChar = typing ? charBeforeCaret() : "";
+    if (hist.stack.length > 300) hist.stack.shift();
   }
-  function histApply(s) {
+  function histApply(entry, caret, fallback) {
     const p = curPage(); if (!p) return;
-    const was = document.activeElement?.closest?.("#blocks .blk")?.dataset.id, inTitle = document.activeElement?.id === "pTitle";
-    const before = new Map((p.blocks || []).map((b) => [b.id, JSON.stringify(b)]));
-    const d = JSON.parse(s); p.title = d.title; p.blocks = d.blocks;
-    // the block that changed (or the one you were in) gets the cursor back
-    const changed = p.blocks.find((b) => before.get(b.id) !== JSON.stringify(b))?.id;
+    const d = JSON.parse(entry.s); p.title = d.title; p.blocks = d.blocks;
     $("pageView").dataset.id = ""; document.activeElement?.blur?.();
-    renderPage(); renderDrawer(); savePending = true; flushSave(); hist.t = 0;
-    const target = changed || (p.blocks.some((b) => b.id === was) ? was : p.blocks[p.blocks.length - 1]?.id);
-    if (inTitle && !changed) $("pTitle")?.focus(); else if (target) focusBlock(target, "end");
+    renderPage(); renderDrawer(); savePending = true; flushSave();
+    hist.t = 0; hist.typing = false; hist.at = null;
+    if (!putCaret(caret) && !putCaret(fallback)) { const first = p.blocks[0]; first && focusBlock(first.id, "end"); }
   }
-  function undo() { if (hist.stack.length < 2) { toast("더 되돌릴 게 없어요"); return; } hist.redo.push(hist.stack.pop()); histApply(hist.stack[hist.stack.length - 1]); }
-  function redo() { if (!hist.redo.length) return; const s = hist.redo.pop(); hist.stack.push(s); histApply(s); }
+  // undo: go back one step and put the cursor where that step's change was made
+  function undo() {
+    if (hist.stack.length < 2) { toast("더 되돌릴 게 없어요"); return; }
+    const gone = hist.stack.pop(); hist.redo.push(gone);
+    const back = hist.stack[hist.stack.length - 1];
+    histApply(back, gone.at, back.at); // where the change was made, or else where you were just before it
+  }
+  function redo() { if (!hist.redo.length) return; const e = hist.redo.pop(); hist.stack.push(e); histApply(e, e.at); }
 
   // ---------- 휴지통 ----------
   const live = (p) => !p.trashed;
