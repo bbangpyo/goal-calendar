@@ -2570,6 +2570,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       const pre = { h1: "# ", h2: "## ", h3: "### ", bullet: "- ", num: n + ". ", todo: b.checked ? "- [x] " : "- [ ] ", quote: "> ", callout: "> 💡 ", toggle: (b.size ? { h1: "# ", h2: "## ", h3: "### " }[b.size] : "- ") }[b.type] || "";
       if (b.type === "divider") { lines.push("---"); continue; }
       lines.push(pad + pre + txt.replace(/\n/g, "\n" + pad + (b.type === "quote" || b.type === "callout" ? "> " : "")));
+      if (b.type === "toggle" && b.body) lines.push(...b.body.split("\n").map((l) => pad + "  " + l));
     }
     return lines.join("\n") + "\n";
   }
@@ -2916,15 +2917,32 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const t = h("div", { class: "bt", contenteditable: "true", spellcheck: "false", "data-ph": PH[b.type] || "", role: "textbox", "aria-label": (BLOCKS.find((x) => x[0] === b.type) || [])[1] });
     if (b.html) t.innerHTML = clean(b.html); else t.textContent = b.text || "";
     wrap.append(t);
-    if (b.type === "toggle" && b.open && b.body) { // older toggles kept their inside as one text
-      const body = h("div", { class: "tbody", contenteditable: "true", "data-ph": "안에 들어갈 내용", role: "textbox", "aria-label": "토글 내용" });
+    if (b.type === "toggle" && b.open && (b.body != null || !hasKids(b.id))) {
+      // the inside of a toggle is one box of text: Enter adds a line, Enter on an empty last line leaves the toggle
+      const body = h("div", { class: "tbody", contenteditable: "true", spellcheck: "false", "data-ph": "안에 들어갈 내용 (Enter로 줄 추가)", role: "textbox", "aria-label": "토글 내용" });
       body.textContent = b.body || "";
-      body.addEventListener("input", () => { const [p, i] = findBlock(b.id); if (i < 0) return; p.blocks[i].body = btext(body); if (body.innerText === "\n") body.textContent = ""; saveSoon(); });
+      body.addEventListener("input", () => { const [p, i] = findBlock(b.id); if (i < 0) return; if (body.innerText === "\n") body.textContent = ""; p.blocks[i].body = btext(body).replace(/\u200b/g, ""); saveSoon(true); });
       body.addEventListener("paste", plainPaste);
+      body.addEventListener("keydown", (e) => {
+        if (e.isComposing) return;
+        const [p, i] = findBlock(b.id); if (i < 0) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const raw = body.textContent, plain = raw.replace(/\u200b/g, ""), atEnd = caretOf(body) >= raw.length;
+          if (!e.shiftKey && atEnd && (!plain || plain.endsWith("\n"))) { // leave the toggle
+            if (plain) deleteText(body, raw.lastIndexOf("\n"), raw.length);
+            p.blocks[i].body = btext(body).replace(/\u200b/g, "");
+            const nb = { id: newId(), type: "text", text: "", indent: indentOf(p.blocks[i]) };
+            p.blocks.splice(groupEnd(p.blocks, i), 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
+          }
+          lineBreak(body); return;
+        }
+        if ((e.key === "Backspace" && !body.textContent.replace(/\u200b/g, "")) || (e.key === "ArrowUp" && caretOf(body) === 0)) {
+          e.preventDefault(); const tt = wrap.querySelector(".bt"); tt && setCaret(tt, "end");
+        }
+      });
       wrap.append(body);
     }
-    if (b.type === "toggle" && b.open && !b.body && !hasKids(b.id)) wrap.append(h("button", { type: "button", class: "tempty", text: "빈 토글이에요. 눌러서 안에 블록 추가",
-      onclick: () => { const [p, i] = findBlock(b.id); const nb = { id: newId(), type: "text", text: "", indent: ind + 1 }; p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); } }));
     t.addEventListener("paste", plainPaste);
     t.addEventListener("click", (e) => { const a = e.target.closest("a"); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); } });
     t.addEventListener("input", (e) => {
@@ -3006,6 +3024,12 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
           p.blocks.splice(groupEnd(p.blocks, i), 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
         }
         lineBreak(t); return;
+      }
+      if (e.key === "Enter" && cur.type === "toggle" && btext(t) && !hasKids(cur.id)) {
+        e.preventDefault();
+        readBlock(t, cur); cur.open = true; if (cur.body == null) cur.body = "";
+        drawBlocks(); saveSoon();
+        const bd = document.querySelector(`#blocks .blk[data-id="${cur.id}"] .tbody`); bd && setCaret(bd, "end"); return;
       }
       if (e.key === "Enter") {
         e.preventDefault();
