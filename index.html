@@ -576,7 +576,10 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 .b-toggle { flex-wrap: wrap; }
 .b-toggle .tbody { flex-basis: 100%; margin-left: 26px; color: var(--ink); border-left: 1px solid var(--line); padding-left: 10px; }
 .b-quote .bt { border-left: 3px solid var(--ink); padding-left: 12px; }
-.b-callout { background: var(--sunken); border-radius: 10px; padding: 10px 12px 10px 36px; margin: 4px 0; }
+/* callout: a clearly shaded box */
+.b-callout { background: color-mix(in srgb, #E8A200 13%, var(--surface)); border: 1px solid color-mix(in srgb, #E8A200 32%, transparent);
+  border-radius: 10px; padding: 12px 14px 12px 36px; margin: 6px 0; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.b-callout .bpre { font-size: 1.1rem; }
 .b-callout .bh { left: 4px; }
 .b-divider { align-items: center; min-height: 22px; outline: none; }
 .b-divider hr { flex: 1; border: 0; border-top: 1px solid var(--line-strong); margin: 0; }
@@ -2993,7 +2996,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         const tail = document.createRange(); tail.setStart(r.endContainer, r.endOffset); tail.setEnd(t, t.childNodes.length);
         const box = document.createElement("div"); box.append(tail.extractContents());
         readBlock(t, cur);
-        const nb = { id: newId(), type: LISTY.has(cur.type) ? cur.type : "text", text: box.textContent, indent: indentOf(cur) };
+        const nb = { id: newId(), type: LISTY.has(cur.type) || cur.type === "callout" ? cur.type : "text", text: box.textContent, indent: indentOf(cur) }; // lists and callouts carry on
         if (styled(box)) nb.html = clean(box.innerHTML);
         if (nb.type === "todo") nb.checked = false;
         let at = i + 1;
