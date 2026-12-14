@@ -605,6 +605,41 @@ body.dragging-block, body.dragging-block * { cursor: grabbing !important; user-s
 .fmtbar { position: fixed; z-index: 75; display: flex; gap: 2px; background: var(--ink); color: var(--surface); border-radius: 10px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 .fmtbar button { border: 0; background: none; color: inherit; min-width: 32px; height: 30px; border-radius: 7px; font-size: .9rem; padding: 0 8px; }
 .fmtbar button:hover, .fmtbar button.on { background: color-mix(in srgb, var(--surface) 22%, transparent); }
+/* search, icons, favourites, page dragging */
+.searchbtn { margin-bottom: 4px; color: var(--muted); }
+.searchbtn kbd { font-family: inherit; font-size: .68rem; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+@media (hover: none) { .searchbtn kbd { display: none; } }
+.search-bg { align-items: start !important; justify-items: center; padding-top: 12vh; }
+.searchbox { width: min(560px, calc(100vw - 24px)); background: var(--surface); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); overflow: hidden; animation: pickin .15s ease-out; }
+#searchInput { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 16px 18px; font-size: 1.05rem; background: none; color: var(--ink); outline: none; }
+.searchlist { max-height: 52vh; overflow: auto; padding: 6px; display: grid; gap: 1px; }
+.sres { display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 10px; color: var(--ink); }
+.sres.on, .sres:hover { background: var(--sunken); }
+.sres .si { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; flex: none; }
+.sres .st { display: grid; min-width: 0; }
+.sres b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sres small { color: var(--muted); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.searchfoot { border-top: 1px solid var(--line); padding: 8px 14px; font-size: .72rem; color: var(--muted); }
+.phead { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; min-height: 28px; }
+.picon { border: 0; background: none; font-size: 3rem; line-height: 1.1; padding: 4px; border-radius: 10px; }
+.picon:hover { background: var(--sunken); }
+.pacts { display: flex; gap: 4px; opacity: .0; transition: opacity .15s; }
+#pageView:hover .pacts, .pacts:focus-within { opacity: 1; }
+@media (hover: none) { .pacts { opacity: .9; } }
+.pacts button { border: 0; background: none; color: var(--muted); font-size: .82rem; padding: 4px 8px; border-radius: 6px; }
+.pacts button:hover { background: var(--sunken); }
+.pacts button.on { color: #E0A800; opacity: 1; }
+.pacts:has(.on) { opacity: 1; }
+.iconpick { width: 292px; }
+.ipgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.ipgrid button { border: 0; background: none; font-size: 1.25rem; height: 34px; border-radius: 6px; padding: 0; display: grid; place-items: center; }
+.ipgrid button:hover { background: var(--sunken); }
+.ipnone { border: 0; background: none; color: var(--muted); padding: 8px; font-size: .82rem; margin-top: 4px; }
+.trow.drop-before { box-shadow: inset 0 2px 0 var(--todo); }
+.trow.drop-after { box-shadow: inset 0 -2px 0 var(--todo); }
+.trow.drop-in { background: color-mix(in srgb, var(--todo) 18%, transparent); }
+body.dragging-page, body.dragging-page * { cursor: grabbing !important; user-select: none !important; }
+#drawerPages .nav, #drawerFavs .nav { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 /* ---------- 표 데이터베이스 ---------- */
 .b-table { display: block; padding-left: 26px; }
 .dbwrap { margin: 6px 0; }
@@ -743,7 +778,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 <div class="drawer-bg" id="drawerBg" hidden></div>
 <aside class="drawer" id="drawer" aria-label="메뉴">
   <div class="dr-head"><b>목표 캘린더</b><button type="button" id="drawerClose" aria-label="메뉴 닫기" title="메뉴 닫기">«</button></div>
+  <button type="button" class="nav searchbtn" id="searchBtn"><span class="ic">⌕</span><span class="nt">검색</span><kbd>⌘K</kbd></button>
   <div id="drawerNav"></div>
+  <div id="favSec" hidden><div class="dr-sec">즐겨찾기</div><div id="drawerFavs"></div></div>
   <div class="dr-sec">내 페이지</div>
   <div class="dr-pages"><div id="drawerPages"></div>
     <button type="button" class="nav dim" id="newPageBtn"><span class="ic">＋</span><span class="nt">새 페이지</span></button>
@@ -1089,6 +1126,14 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   <button type="button" data-f="code" title="코드 (⌘E)">&lt;/&gt;</button>
   <button type="button" data-f="link" title="링크 (⌘K)">링크</button>
 </div>
+<div class="sheet-bg search-bg" id="searchBg" hidden>
+  <div class="searchbox" role="dialog" aria-modal="true" aria-label="검색">
+    <input id="searchInput" placeholder="페이지, 일정, 할 일, 위시리스트 검색" autocomplete="off" aria-label="검색어">
+    <div class="searchlist" id="searchList"></div>
+    <div class="searchfoot">↑↓ 이동 · Enter 열기 · Esc 닫기</div>
+  </div>
+</div>
+<div class="slash iconpick" id="iconPick" hidden></div>
 <div class="slash" id="slash" hidden></div>
 <div class="slash bmenu" id="bmenu" hidden></div>
 <div class="toast" id="toast" role="status"></div>
@@ -1976,9 +2021,119 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     window.scrollTo(0, 0); render();
   }
   const pageKids = (pid) => S.settings.pages.filter((p) => !p.trashed && (p.parent || null) === pid).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
-  function treeRow({ key, depth, icon, text, on, click, kids, menu, plus, dim }) {
+  // ---------- 검색 (⌘K) ----------
+  const strip = (t) => String(t || "").toLowerCase();
+  function blockTexts(b) {
+    if (b.type === "table") return (b.rows || []).flatMap((r) => Object.values(r.cells || {}).map(String));
+    return [b.text || "", b.body || ""];
+  }
+  function searchAll(q) {
+    const s = strip(q).trim(), out = [];
+    if (!s) { // nothing typed: recently made pages
+      return S.settings.pages.filter((p) => !p.trashed).slice(-8).reverse().map((p) => ({ kind: "page", id: p.id, icon: p.icon || "▤", title: p.title || "제목 없음", sub: "페이지" }));
+    }
+    for (const p of S.settings.pages) {
+      if (p.trashed) continue;
+      const inTitle = strip(p.title).includes(s);
+      const hit = inTitle ? null : (p.blocks || []).flatMap(blockTexts).find((t) => strip(t).includes(s));
+      if (inTitle || hit) out.push({ kind: "page", id: p.id, icon: p.icon || "▤", title: p.title || "제목 없음", sub: hit ? "… " + hit.slice(Math.max(0, strip(hit).indexOf(s) - 12), strip(hit).indexOf(s) + 40) : "페이지", score: inTitle ? 0 : 1 });
+    }
+    for (const w of S.settings.wishes) if (strip(w.title).includes(s) || strip(w.memo).includes(s)) out.push({ kind: "wish", id: w.id, icon: "♡", title: w.title, sub: "위시리스트" + (w.got ? " · 산 것" : ""), score: 2 });
+    for (const [mk, m] of Object.entries(S.months)) for (const [ds, d] of Object.entries(m.days || {})) {
+      for (const a of d.appts || []) if (strip(a.title).includes(s) || strip(a.memo).includes(s)) out.push({ kind: "date", id: ds, icon: "◷", title: a.title, sub: `일정 · ${md(ds)}`, score: 3 });
+      for (const x of d.extra || []) if (strip(x.title).includes(s)) out.push({ kind: "date", id: ds, icon: "☐", title: x.title, sub: `할 일 · ${md(ds)}`, score: 3 });
+    }
+    for (const g of S.settings.periods) if (strip(g.title).includes(s)) out.push({ kind: "date", id: g.start, icon: "◷", title: g.title, sub: `기간 일정 · ${md(g.start)} – ${md(g.end)}`, score: 3 });
+    for (const g of [...S.settings.appts, ...S.settings.schedules]) if (!g.deleted && strip(g.title).includes(s)) out.push({ kind: "date", id: g.from, icon: "↻", title: g.title, sub: `반복 · ${ruleText(g)}`, score: 4 });
+    return out.sort((a, b) => a.score - b.score).slice(0, 30);
+  }
+  const srch = { idx: 0, items: [] };
+  function openSearch() {
+    closeSlash(); closeBlockMenu();
+    $("searchBg").hidden = false; $("searchInput").value = ""; paintSearch(); setTimeout(() => $("searchInput").focus(), 30);
+  }
+  function closeSearch() { $("searchBg").hidden = true; }
+  function paintSearch() {
+    srch.items = searchAll($("searchInput").value); srch.idx = Math.min(srch.idx, Math.max(0, srch.items.length - 1));
+    $("searchList").replaceChildren(...(srch.items.length ? srch.items.map((it, k) => h("button", { type: "button", class: "sres" + (k === srch.idx ? " on" : ""), onclick: () => openResult(it) },
+      h("span", { class: "si", text: it.icon }), h("span", { class: "st" }, h("b", { text: it.title }), h("small", { text: it.sub })))) :
+      [h("div", { class: "empty", text: $("searchInput").value ? "찾는 게 없어요." : "아직 페이지가 없어요." })]));
+    $("searchList").querySelector(".on")?.scrollIntoView({ block: "nearest" });
+  }
+  function openResult(it) {
+    closeSearch();
+    if (it.kind === "page") go("page", it.id);
+    else if (it.kind === "wish") go("wish");
+    else { go("view"); select(it.id, false); }
+  }
+
+  // ---------- 페이지 아이콘 ----------
+  const ICONS = ["📄", "📝", "📌", "📚", "📖", "✏️", "💡", "⭐", "❤️", "🔥", "✅", "📅", "⏰", "🎯", "🏃", "💪", "🍎", "☕", "🍳", "🛒", "💰", "💳", "🏠", "✈️", "🚗", "🎵", "🎬", "🎮", "📷", "🎨", "🧠", "💼", "🏫", "🎓", "🔬", "💻", "📱", "🌱", "🌙", "☀️", "🐶", "🐱", "🎁", "🎉", "🧳", "🗂️", "📊", "🔒"];
+  function openIconPicker(pid, anchor) {
+    const m = $("iconPick"), r = anchor.getBoundingClientRect();
+    const set = (ic) => { const p = S.settings.pages.find((x) => x.id === pid); if (!p) return; if (ic) p.icon = ic; else delete p.icon; m.hidden = true; $("pageView").dataset.id = ""; save(); };
+    m.replaceChildren(h("div", { class: "ipgrid" }, ICONS.map((ic) => h("button", { type: "button", text: ic, "aria-label": "아이콘 " + ic, onclick: () => set(ic) }))),
+      h("button", { type: "button", class: "ipnone", text: "아이콘 없애기", onclick: () => set(null) }));
+    m.hidden = false;
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - 300)) + "px";
+    m.style.top = Math.min(r.bottom + 6, innerHeight - 280) + "px";
+  }
+  const pageIcon = (p) => p.icon || "▤";
+
+  // ---------- 사이드바에서 페이지 끌어 옮기기 ----------
+  const pdrag = { pid: null, ptr: null, x: 0, y: 0, on: false, timer: 0, target: null, zone: null, justEnded: false };
+  const isUnder = (id, anc) => { for (let p = S.settings.pages.find((x) => x.id === id), g = 0; p && g < 50; g++) { if (p.parent === anc) return true; p = S.settings.pages.find((x) => x.id === p.parent); } return false; };
+  function pdragStart(e, pid) {
+    if (e.button > 0) return;
+    Object.assign(pdrag, { pid, ptr: e.pointerId, x: e.clientX, y: e.clientY, on: false, target: null, zone: null });
+    if (e.pointerType !== "mouse") pdrag.timer = setTimeout(() => { pdrag.on = true; document.body.classList.add("dragging-page"); navigator.vibrate?.(12); }, 380);
+  }
+  function pdragPaint() {
+    document.querySelectorAll("#drawerPages .trow").forEach((r) => r.classList.remove("drop-before", "drop-after", "drop-in"));
+    if (pdrag.target) document.querySelector(`#drawerPages .trow[data-pid="${pdrag.target}"]`)?.classList.add("drop-" + pdrag.zone);
+  }
+  window.addEventListener("pointermove", (e) => {
+    if (pdrag.ptr !== e.pointerId || !pdrag.pid) return;
+    if (!pdrag.on) {
+      if (Math.hypot(e.clientX - pdrag.x, e.clientY - pdrag.y) < 6) return;
+      if (e.pointerType !== "mouse") { clearTimeout(pdrag.timer); pdrag.pid = null; return; } // touch moved before the hold: it was a scroll
+      pdrag.on = true; document.body.classList.add("dragging-page");
+    }
+    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("#drawerPages .trow[data-pid]");
+    if (!row || row.dataset.pid === pdrag.pid || isUnder(row.dataset.pid, pdrag.pid)) { pdrag.target = null; pdragPaint(); return; }
+    const r = row.getBoundingClientRect(), f = (e.clientY - r.top) / r.height;
+    pdrag.target = row.dataset.pid; pdrag.zone = f < 0.28 ? "before" : f > 0.72 ? "after" : "in";
+    pdragPaint();
+  });
+  window.addEventListener("pointerup", (e) => {
+    if (pdrag.ptr !== e.pointerId) return;
+    clearTimeout(pdrag.timer);
+    const was = pdrag.on, { pid, target, zone } = pdrag;
+    pdrag.ptr = null; pdrag.pid = null; pdrag.on = false; pdrag.target = null; document.body.classList.remove("dragging-page"); pdragPaint();
+    if (!was) return;
+    pdrag.justEnded = true; setTimeout(() => { pdrag.justEnded = false; }, 50);
+    if (target) movePage(pid, target, zone);
+  });
+  window.addEventListener("pointercancel", () => { clearTimeout(pdrag.timer); pdrag.ptr = null; pdrag.pid = null; pdrag.on = false; document.body.classList.remove("dragging-page"); });
+  function movePage(pid, target, zone) {
+    const pages = S.settings.pages, p = pages.find((x) => x.id === pid), t = pages.find((x) => x.id === target); if (!p || !t) return;
+    const oldParent = p.parent || null, newParent = zone === "in" ? t.id : (t.parent || null);
+    // order inside the new parent
+    const sibs = pages.filter((x) => !x.trashed && (x.parent || null) === newParent && x.id !== pid).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+    let at = zone === "in" ? sibs.length : sibs.findIndex((x) => x.id === t.id) + (zone === "after" ? 1 : 0);
+    sibs.splice(at, 0, p); sibs.forEach((x, k) => { x.o = k + 1; });
+    p.parent = newParent;
+    if (oldParent !== newParent) { // move the page's link block too, like Notion
+      const op = pages.find((x) => x.id === oldParent); if (op?.blocks) op.blocks = op.blocks.filter((b) => !(b.type === "page" && b.ref === pid));
+      const np = pages.find((x) => x.id === newParent); if (np) { np.blocks ||= []; np.blocks.push({ id: newId(), type: "page", ref: pid }); }
+      if (newParent) { treeOpen.add(newParent); keepTree(); }
+    }
+    $("pageView").dataset.id = ""; save();
+    toast(zone === "in" ? `'${t.title || "제목 없음"}' 안으로 옮겼어요` : "순서를 바꿨어요");
+  }
+  function treeRow({ key, depth, icon, text, on, click, kids, menu, plus, dim, pid }) {
     const open = treeOpen.has(key);
-    const row = h("div", { class: "trow" + (on ? " on" : ""), style: `padding-left: ${depth * 14}px` },
+    const row = h("div", { class: "trow" + (on ? " on" : ""), style: `padding-left: ${depth * 14}px`, "data-pid": pid || null },
       kids ? h("button", { type: "button", class: "tg", "aria-label": open ? "접기" : "펼치기", text: open ? "▾" : "▸",
         onclick: () => { open ? treeOpen.delete(key) : treeOpen.add(key); keepTree(); renderDrawer(); } }) : h("span", { class: "tg sp" }),
       renaming === key
@@ -1986,8 +2141,10 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
             const done = () => { if (renaming !== key) return; renaming = null; const pg = S.settings.pages.find((x) => x.id === key); if (pg) { pg.title = inp.value.trim(); save(); } else renderDrawer(); };
             inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(); } if (e.key === "Escape") { renaming = null; renderDrawer(); } });
             inp.addEventListener("blur", done); setTimeout(() => { inp.focus(); inp.select(); }, 20); return inp; })()
-        : h("button", { type: "button", class: "nav" + (dim ? " dim" : ""), "aria-current": on ? "page" : null, onclick: click },
-            h("span", { class: "ic", text: icon }), h("span", { class: "nt", text })),
+        : (() => { const nb = h("button", { type: "button", class: "nav" + (dim ? " dim" : ""), "aria-current": on ? "page" : null, onclick: () => { if (!pdrag.justEnded) click(); } },
+            h("span", { class: "ic", text: icon }), h("span", { class: "nt", text }));
+            if (pid) { nb.addEventListener("pointerdown", (e) => pdragStart(e, pid)); nb.addEventListener("contextmenu", (e) => { if (pdrag.on || pdrag.timer) e.preventDefault(); }); }
+            return nb; })(),
       menu ? h("button", { type: "button", class: "tb", "aria-label": `${text} 메뉴`, text: "⋯", onclick: (e) => { e.stopPropagation(); menuFor = menuFor === key ? null : key; menuArmed = null; renderDrawer(); } }) : null,
       plus ? h("button", { type: "button", class: "tb", "aria-label": `${text} 안에 페이지 추가`, text: "+", onclick: (e) => { e.stopPropagation(); plus(); } }) : null);
     const out = [row];
@@ -1999,9 +2156,10 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   function pageTree(pid, depth) {
     return pageKids(pid).flatMap((p) => {
       const kids = pageKids(p.id);
-      const rows = treeRow({ key: p.id, depth, icon: "▤", text: p.title || "제목 없음", dim: !p.title, on: S.tab === "page" && S.page === p.id,
+      const rows = treeRow({ key: p.id, pid: p.id, depth, icon: pageIcon(p), text: p.title || "제목 없음", dim: !p.title, on: S.tab === "page" && S.page === p.id,
         click: () => go("page", p.id), kids: kids.length > 0, plus: () => newPage(p.id),
-        menu: [["하위 페이지 추가", () => newPage(p.id)], ["이름 바꾸기", () => { menuFor = null; renaming = p.id; renderDrawer(); }], ["삭제", () => deletePage(p.id), true]] });
+        menu: [[p.fav ? "즐겨찾기 해제" : "즐겨찾기에 추가", () => { p.fav = !p.fav; menuFor = null; $("pageView").dataset.id = ""; save(); }], ["하위 페이지 추가", () => newPage(p.id)],
+          ["이름 바꾸기", () => { menuFor = null; renaming = p.id; renderDrawer(); }], ["삭제", () => deletePage(p.id), true]] });
       return treeOpen.has(p.id) ? [...rows, ...pageTree(p.id, depth + 1)] : rows;
     });
   }
@@ -2012,6 +2170,11 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       menu: [["사이드바에서 숨기기", () => { try { localStorage.setItem("goal-calendar:hidewish", "1"); } catch (e) {} menuFor = null; if (S.tab === "wish") go("view"); else render(); toast("설정에서 다시 보이게 할 수 있어요"); }, true]] }));
     $("drawerNav").replaceChildren(...nav);
     $("drawerPages").replaceChildren(...pageTree(null, 0));
+    const favs = S.settings.pages.filter((p) => p.fav && !p.trashed).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+    $("favSec").hidden = !favs.length;
+    $("drawerFavs").replaceChildren(...favs.flatMap((p) => treeRow({ key: "fav:" + p.id, depth: 0, icon: pageIcon(p), text: p.title || "제목 없음", dim: !p.title,
+      on: S.tab === "page" && S.page === p.id, click: () => go("page", p.id),
+      menu: [["즐겨찾기 해제", () => { p.fav = false; menuFor = null; $("pageView").dataset.id = ""; save(); }]] })));
     const nTrash = S.settings.pages.filter((p) => p.trashed).length;
     $("drawerFoot").replaceChildren(...treeRow({ key: "trash", depth: 0, icon: "⌫", text: nTrash ? `휴지통 ${nTrash}` : "휴지통", on: S.tab === "trash", click: () => go("trash"), dim: !nTrash }),
       ...treeRow({ key: "settings", depth: 0, icon: "⚙", text: "설정", on: S.tab === "settings", click: () => go("settings") }));
@@ -2294,6 +2457,12 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     title.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === "ArrowDown") && !e.isComposing) { e.preventDefault(); focusBlock(curPage().blocks[0].id, 0); } });
     box.replaceChildren(...[
       crumbs.length ? h("div", { class: "crumbs" }, crumbs.flatMap((c) => [h("button", { type: "button", text: c.title || "제목 없음", onclick: () => go("page", c.id) }), h("span", { text: "/" })])) : null,
+      h("div", { class: "phead" },
+        p.icon ? h("button", { type: "button", class: "picon", text: p.icon, "aria-label": "아이콘 바꾸기", onclick: (e) => openIconPicker(p.id, e.currentTarget) }) : null,
+        h("div", { class: "pacts" },
+          p.icon ? null : h("button", { type: "button", text: "☺ 아이콘 추가", onclick: (e) => openIconPicker(p.id, e.currentTarget) }),
+          h("button", { type: "button", class: p.fav ? "on" : "", text: p.fav ? "★ 즐겨찾기" : "☆ 즐겨찾기", "aria-pressed": String(!!p.fav),
+            onclick: () => { const pp = curPage(); pp.fav = !pp.fav; $("pageView").dataset.id = ""; save(); } }))),
       title, h("div", { class: "blocks", id: "blocks", tabindex: "-1" }, ),
       h("div", { class: "bfill", onclick: clickBelow, title: "눌러서 이어 쓰기" }),
       h("p", { class: "hint", text: "'/' 블록 · '# ' 제목 · '- ' 목록 · '[] ' 할 일 · '> ' 토글 · Tab 들여쓰기 · 글자 드래그 → 서식 · ⋮⋮ 끌어서 옮기기 · Esc 블록 선택" }),
@@ -2996,6 +3165,18 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   $("drawerClose").onclick = () => { if (wide.matches) toggleDrawer(); else closeDrawer(); };
   $("drawerBg").addEventListener("click", closeDrawer);
   $("newPageBtn").onclick = () => newPage(null);
+  $("drawer").addEventListener("touchmove", (e) => { if (pdrag.on) e.preventDefault(); }, { passive: false });
+  $("searchBtn").onclick = () => { if (!wide.matches) closeDrawer(); openSearch(); };
+  $("searchInput").addEventListener("input", () => { srch.idx = 0; paintSearch(); });
+  $("searchInput").addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); srch.idx = (srch.idx + (e.key === "ArrowDown" ? 1 : -1) + srch.items.length) % Math.max(1, srch.items.length); paintSearch(); }
+    if (e.key === "Enter") { e.preventDefault(); const it = srch.items[srch.idx]; if (it) openResult(it); }
+    if (e.key === "Escape") { e.preventDefault(); closeSearch(); }
+  });
+  $("searchBg").addEventListener("click", (e) => { if (e.target === $("searchBg")) closeSearch(); });
+  document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k" && !e.target.closest?.("#blocks .bt")) { e.preventDefault(); $("searchBg").hidden ? openSearch() : closeSearch(); } });
+  document.addEventListener("mousedown", (e) => { if (!$("iconPick").hidden && !e.target.closest("#iconPick, .picon, .pacts")) $("iconPick").hidden = true; });
   let emptyArmed = false;
   $("trashEmpty").onclick = () => {
     if (!emptyArmed) { emptyArmed = true; $("trashEmpty").textContent = "정말 모두 영구 삭제할까요? 한 번 더"; setTimeout(() => { emptyArmed = false; $("trashEmpty").textContent = "휴지통 비우기"; }, 3500); return; }
