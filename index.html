@@ -730,6 +730,56 @@ body.dragging-page, body.dragging-page * { cursor: grabbing !important; user-sel
 .imgfig:hover .imgchange { opacity: 1; }
 @media (hover: none) { .imgchange { opacity: .8; } }
 .imgerr { padding: 14px; background: var(--sunken); border-radius: 8px; color: var(--muted); font-size: .85rem; }
+/* colours (Notion-like palette) */
+:root { --c-gray: #787774; --c-brown: #9F6B53; --c-orange: #D9730D; --c-yellow: #CB912F; --c-green: #448361; --c-blue: #337EA9; --c-purple: #9065B0; --c-pink: #C14C8A; --c-red: #D44C47;
+  --b-gray: #F1F1EF; --b-brown: #F4EEEE; --b-orange: #FBECDD; --b-yellow: #FBF3DB; --b-green: #EDF3EC; --b-blue: #E7F3F8; --b-purple: #F6F3F9; --b-pink: #FAF1F5; --b-red: #FDEBEC; }
+@media (prefers-color-scheme: dark) {
+  :root { --c-gray: #9B9B9B; --c-brown: #BA856F; --c-orange: #C77D48; --c-yellow: #CA9849; --c-green: #529E72; --c-blue: #5E87C9; --c-purple: #9D68D3; --c-pink: #D15796; --c-red: #DF5452;
+    --b-gray: #2F2F2F; --b-brown: #4A3228; --b-orange: #5C3B23; --b-yellow: #564328; --b-green: #243D30; --b-blue: #143A4E; --b-purple: #3C2D49; --b-pink: #4E2C3C; --b-red: #522E2A; }
+}
+.colorpick { width: 220px; }
+.cgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 2px 4px 6px; }
+.cdot { border: 1px solid var(--line); background: var(--surface); height: 30px; border-radius: 6px; font-weight: 700; font-size: .85rem; padding: 0; }
+.cdot.on { outline: 2px solid var(--todo); outline-offset: 1px; }
+.cdot.none { color: var(--ink); }
+.aa { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; margin-right: 2px; }
+#fmtColor { display: flex; align-items: center; gap: 1px; font-size: .78rem; }
+.tc-gray, .bt [data-c="gray"], .col-gray .bt, .col-gray .tbody { color: var(--c-gray); }
+.bgc-gray, .bt [data-c="bg-gray"] { background: var(--b-gray); }
+.col-bg-gray { background: var(--b-gray); border-radius: 6px; }
+.tc-brown, .bt [data-c="brown"], .col-brown .bt, .col-brown .tbody { color: var(--c-brown); }
+.bgc-brown, .bt [data-c="bg-brown"] { background: var(--b-brown); }
+.col-bg-brown { background: var(--b-brown); border-radius: 6px; }
+.tc-orange, .bt [data-c="orange"], .col-orange .bt, .col-orange .tbody { color: var(--c-orange); }
+.bgc-orange, .bt [data-c="bg-orange"] { background: var(--b-orange); }
+.col-bg-orange { background: var(--b-orange); border-radius: 6px; }
+.tc-yellow, .bt [data-c="yellow"], .col-yellow .bt, .col-yellow .tbody { color: var(--c-yellow); }
+.bgc-yellow, .bt [data-c="bg-yellow"] { background: var(--b-yellow); }
+.col-bg-yellow { background: var(--b-yellow); border-radius: 6px; }
+.tc-green, .bt [data-c="green"], .col-green .bt, .col-green .tbody { color: var(--c-green); }
+.bgc-green, .bt [data-c="bg-green"] { background: var(--b-green); }
+.col-bg-green { background: var(--b-green); border-radius: 6px; }
+.tc-blue, .bt [data-c="blue"], .col-blue .bt, .col-blue .tbody { color: var(--c-blue); }
+.bgc-blue, .bt [data-c="bg-blue"] { background: var(--b-blue); }
+.col-bg-blue { background: var(--b-blue); border-radius: 6px; }
+.tc-purple, .bt [data-c="purple"], .col-purple .bt, .col-purple .tbody { color: var(--c-purple); }
+.bgc-purple, .bt [data-c="bg-purple"] { background: var(--b-purple); }
+.col-bg-purple { background: var(--b-purple); border-radius: 6px; }
+.tc-pink, .bt [data-c="pink"], .col-pink .bt, .col-pink .tbody { color: var(--c-pink); }
+.bgc-pink, .bt [data-c="bg-pink"] { background: var(--b-pink); }
+.col-bg-pink { background: var(--b-pink); border-radius: 6px; }
+.tc-red, .bt [data-c="red"], .col-red .bt, .col-red .tbody { color: var(--c-red); }
+.bgc-red, .bt [data-c="bg-red"] { background: var(--b-red); }
+.col-bg-red { background: var(--b-red); border-radius: 6px; }
+.bt [data-c^="bg-"] { border-radius: 3px; padding: 0 2px; }
+.bt a[data-page], .bt a[data-date] { color: var(--ink); text-decoration: none; background: var(--sunken); border-radius: 4px; padding: 0 4px; font-weight: 600; cursor: pointer; }
+.bt a[data-date] { color: var(--appt); }
+.backlinks { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.backlinks .sh { font-size: .78rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+.dbfilter { margin-left: auto !important; border: 0; background: none; color: var(--muted); font-size: .8rem; padding: 6px 8px; border-radius: 6px; max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbfilter.on { color: var(--todo); font-weight: 700; background: color-mix(in srgb, var(--todo) 12%, transparent); }
+.fform { display: grid; gap: 6px; padding: 4px 6px; }
+.fform select, .fform input { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-size: 16px; background: var(--sunken); color: var(--ink); }
 /* ---------- 표 데이터베이스 ---------- */
 .b-table { display: block; padding-left: 26px; }
 .dbwrap { margin: 6px 0; }
@@ -1215,6 +1265,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   <button type="button" data-f="strikeThrough" title="취소선 (⌘⇧S)"><s>S</s></button>
   <button type="button" data-f="code" title="코드 (⌘E)">&lt;/&gt;</button>
   <button type="button" data-f="link" title="링크 (⌘K)">링크</button>
+  <button type="button" id="fmtColor" title="글자색·배경색"><span class="aa">A</span>▾</button>
 </div>
 <div class="sheet-bg search-bg" id="searchBg" hidden>
   <div class="searchbox" role="dialog" aria-modal="true" aria-label="검색">
@@ -1225,6 +1276,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 </div>
 <div class="slash iconpick" id="iconPick" hidden></div>
 <div class="slash" id="slash" hidden></div>
+<div class="slash colorpick" id="colorPick" hidden></div>
 <div class="slash bmenu" id="bmenu" hidden></div>
 <button type="button" class="helpbtn" id="helpBtn" aria-label="단축키 보기" title="단축키 (?)">?</button>
 <div class="sheet-bg help-bg" id="helpBg" hidden>
@@ -2117,7 +2169,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     S.tab = tab; S.page = page || null; S.editing = null; S.wishEdit = null; menuFor = null; renaming = null;
     if (!wide.matches) closeDrawer();
     closeSlash(); closeBlockMenu();
-    window.scrollTo(0, 0); render();
+    window.scrollTo(0, 0); render(); rememberPlace();
   }
   const pageKids = (pid) => S.settings.pages.filter((p) => !p.trashed && (p.parent || null) === pid).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
   // ---------- 검색 (⌘K) ----------
@@ -2173,8 +2225,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const HELP = [
     ["어디서나", [["⌘K 또는 ⌘P", "검색"], ["⌘\\", "사이드바 열기·닫기"], ["⌘N 또는 ⌥N", "새 페이지 (브라우저에서 ⌘N이 새 창이면 ⌥N)"], ["⌘[  ⌘]", "뒤로 · 앞으로"], ["?  또는 ⌘/", "이 단축키 목록"], ["Esc", "창 닫기"]]],
     ["캘린더", [["Q · W · E", "보기: 반복 목표 · 할 일 · 주간"], ["← → ↑ ↓", "날짜 옮기기"], ["A · D", "이전 달 · 다음 달"], ["Enter", "고른 날에 추가"]]],
-    ["글자 서식 (글자를 고른 뒤)", [["⌘B", "굵게"], ["⌘I", "기울임"], ["⌘U", "밑줄"], ["⌘⇧S", "취소선"], ["⌘E", "코드"], ["⌘⇧H", "형광펜"], ["⌘K", "링크"], ["⌘ + 링크 클릭", "링크 열기"]]],
-    ["블록", [["/", "블록 메뉴"], ["Enter · ⇧Enter", "새 블록 · 블록 안에서 줄바꿈"], ["Tab · ⇧Tab", "들여쓰기 · 내어쓰기"], ["⌘D", "복제"], ["⌘⇧↑ · ⌘⇧↓", "블록 위·아래로 옮기기"],
+    ["글자 서식 (글자를 고른 뒤)", [["⌘B", "굵게"], ["⌘I", "기울임"], ["⌘U", "밑줄"], ["⌘⇧S", "취소선"], ["⌘E", "코드"], ["⌘⇧H", "형광펜"], ["⌘K", "링크"], ["서식 막대 A▾", "글자색·배경색"], ["⌘ + 링크 클릭", "링크 열기"]]],
+    ["블록", [["/", "블록 메뉴"], ["@", "페이지·날짜 언급 (누르면 이동)"], ["⋮⋮ 클릭 → 색", "블록 글자색·배경색"], ["Enter · ⇧Enter", "새 블록 · 블록 안에서 줄바꿈"], ["Tab · ⇧Tab", "들여쓰기 · 내어쓰기"], ["⌘D", "복제"], ["⌘⇧↑ · ⌘⇧↓", "블록 위·아래로 옮기기"],
       ["⌘Enter", "할 일 체크 · 토글 열고 닫기"], ["⌘⌥T", "모든 토글 열기·닫기"], ["⋮⋮ 클릭", "블록 메뉴 (전환·옮기기·삭제)"], ["Esc", "블록 선택 (⇧↑↓로 넓히기)"], ["⌘Z · ⌘⇧Z", "되돌리기 · 다시 실행"]]],
     ["블록 바꾸기", [["⌘⌥0", "텍스트"], ["⌘⌥1 · 2 · 3", "제목 1 · 2 · 3 (토글은 크기만)"], ["⌘⌥4", "할 일"], ["⌘⌥5", "글머리 목록"], ["⌘⌥6", "번호 목록"], ["⌘⌥7", "토글"], ["⌘⌥8", "인용"], ["⌘⌥9", "하위 페이지"]]],
     ["줄 맨 앞에 쳐서 바꾸기", [["# 띄어쓰기", "제목 1 (가장 큼)"], ["## 띄어쓰기", "제목 2"], ["### 띄어쓰기", "제목 3 (토글에서 치면 제목 토글)"], ["- · * · + 띄어쓰기", "글머리 목록"], ["1. 띄어쓰기", "번호 목록"], ["[] 띄어쓰기", "할 일"], ["> 띄어쓰기", "토글"], ["\" 띄어쓰기", "인용"], ["---", "구분선"]]],
@@ -2389,7 +2441,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const el = wrap.querySelector(".bt"); el ? setCaret(el, off) : wrap.focus();
   }
   // ---------- 표 데이터베이스 블록 ----------
-  const COLT = [["text", "텍스트", "Aa"], ["number", "숫자", "#"], ["check", "체크박스", "☑"], ["date", "날짜", "▦"], ["select", "선택", "◉"], ["url", "링크", "↗"]];
+  const COLT = [["text", "텍스트", "Aa"], ["number", "숫자", "#"], ["check", "체크박스", "☑"], ["date", "날짜", "▦"], ["select", "선택", "◉"], ["multi", "다중 선택", "☰"], ["url", "링크", "↗"]];
   const dbSearch = {};
   function newTable() {
     const c1 = { id: newId(), name: "이름", type: "text" }, c2 = { id: newId(), name: "태그", type: "select" }, c3 = { id: newId(), name: "완료", type: "check" };
@@ -2403,11 +2455,141 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
   const cellVal = (row, col) => row.cells?.[col.id];
   function sortedRows(b) {
-    const rows = [...(b.rows || [])]; const s = b.sort; if (!s) return rows;
+    const rows = (b.rows || []).filter((r) => passes(b, r)); const s = b.sort; if (!s) return rows;
     const col = b.cols.find((c) => c.id === s.col); if (!col) return rows;
     const k = (r) => { const v = cellVal(r, col); return col.type === "number" ? (v == null || v === "" ? -Infinity : Number(v)) : col.type === "check" ? (v ? 1 : 0) : String(v ?? ""); };
     return rows.sort((a, c) => { const x = k(a), y = k(c); return (x < y ? -1 : x > y ? 1 : 0) * (s.dir === "desc" ? -1 : 1); });
   }
+  // ---------- 색 (블록·글자) ----------
+  const COLORS = [["gray", "회색"], ["brown", "갈색"], ["orange", "주황"], ["yellow", "노랑"], ["green", "초록"], ["blue", "파랑"], ["purple", "보라"], ["pink", "분홍"], ["red", "빨강"]];
+  const COLOR_OK = new Set(COLORS.flatMap(([c]) => [c, "bg-" + c]));
+  function colorMenu(onPick, current) {
+    return [h("div", { class: "sh", text: "글자색" }),
+      h("div", { class: "cgrid" }, h("button", { type: "button", class: "cdot none" + (!current ? " on" : ""), title: "기본", "aria-label": "기본색", text: "A", onclick: () => onPick(null) }),
+        ...COLORS.map(([c, n]) => h("button", { type: "button", class: "cdot tc-" + c + (current === c ? " on" : ""), title: n, "aria-label": n + " 글자", text: "A", onclick: () => onPick(c) }))),
+      h("div", { class: "sh", text: "배경색" }),
+      h("div", { class: "cgrid" }, ...COLORS.map(([c, n]) => h("button", { type: "button", class: "cdot bgc-" + c + (current === "bg-" + c ? " on" : ""), title: n + " 배경", "aria-label": n + " 배경", text: "A", onclick: () => onPick("bg-" + c) })))];
+  }
+  function openColorPick(anchor) {
+    const m = $("colorPick"), r = anchor.getBoundingClientRect(), sel = getSelection();
+    const keep = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const el = keep?.commonAncestorContainer?.parentElement?.closest?.("#blocks .bt") || (keep?.commonAncestorContainer?.closest?.("#blocks .bt"));
+    m.replaceChildren(...colorMenu((c) => {
+      if (!keep || !el) return; sel.removeAllRanges(); sel.addRange(keep);
+      // unwrap any colour already on the chosen text, then wrap it in the new one
+      const frag = keep.extractContents(); frag.querySelectorAll?.("span[data-c]").forEach((s) => s.replaceWith(...s.childNodes));
+      if (c) { const sp = document.createElement("span"); sp.dataset.c = c; sp.append(frag); keep.insertNode(sp); const nr = document.createRange(); nr.selectNodeContents(sp); sel.removeAllRanges(); sel.addRange(nr); }
+      else keep.insertNode(frag);
+      el.dispatchEvent(new Event("input")); m.hidden = true;
+    }));
+    m.hidden = false;
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - 230)) + "px";
+    m.style.top = (r.bottom + 6) + "px";
+  }
+
+  // ---------- @ 언급 ----------
+  const ment = { open: false, bid: null, start: 0, query: "", idx: 0, items: [] };
+  function openMention(bid, start, query, el) {
+    const q = query.toLowerCase(), t = today();
+    const dates = [["오늘", t], ["내일", addDays(t, 1)], ["어제", addDays(t, -1)]].filter(([n]) => !q || n.includes(q)).map(([n, ds]) => ({ kind: "date", id: ds, label: `${n} · ${md(ds)}`, icon: "◷" }));
+    const pages = S.settings.pages.filter((p) => !p.trashed && p.id !== S.page && (!q || (p.title || "").toLowerCase().includes(q))).slice(0, 8)
+      .map((p) => ({ kind: "page", id: p.id, label: p.title || "제목 없음", icon: p.icon || "▤" }));
+    const items = [...pages, ...dates];
+    if (!items.length && q.length > 2) { closeMention(); return; }
+    Object.assign(ment, { open: true, bid, start, query, items, idx: Math.min(ment.bid === bid ? ment.idx : 0, Math.max(0, items.length - 1)) });
+    const r = el.getBoundingClientRect(), m = $("slash");
+    m.hidden = false; m.style.left = Math.min(r.left, innerWidth - 270) + "px";
+    m.style.top = (r.bottom + 6 + 300 > innerHeight ? Math.max(8, r.top - 306) : r.bottom + 6) + "px";
+    paintMention();
+  }
+  function paintMention() {
+    $("slash").replaceChildren(h("div", { class: "sh", text: "언급하기 (페이지 · 날짜)" }), ...(ment.items.length ? ment.items.map((it, k) =>
+      h("button", { type: "button", class: k === ment.idx ? "on" : "", onmousedown: (e) => e.preventDefault(), onclick: () => pickMention(it) },
+        h("span", { class: "si", text: it.icon }), h("span", { text: it.label }))) : [h("div", { class: "empty", text: "찾는 페이지가 없어요" })]));
+    $("slash").querySelector(".on")?.scrollIntoView({ block: "nearest" });
+  }
+  function closeMention() { ment.open = false; ment.bid = null; if (!slash.open) $("slash").hidden = true; }
+  function pickMention(it) {
+    const [p, i] = findBlock(ment.bid); const start = ment.start, len = 1 + ment.query.length; closeMention(); if (i < 0) return;
+    const cur = p.blocks[i], el = document.querySelector(`#blocks .blk[data-id="${cur.id}"] .bt`); if (!el) return;
+    const rg = textRange(el, start, start + len); rg.deleteContents();
+    const a = document.createElement("a");
+    if (it.kind === "page") { a.dataset.page = it.id; a.href = "#p/" + it.id; a.textContent = "@" + it.label; }
+    else { a.dataset.date = it.id; a.href = "#d/" + it.id; a.textContent = "@" + md(it.id); }
+    rg.insertNode(a);
+    const sp = document.createTextNode(" "); a.after(sp);
+    const s = getSelection(), nr = document.createRange(); nr.setStartAfter(sp); nr.collapse(true); s.removeAllRanges(); s.addRange(nr);
+    readBlock(el, cur); saveSoon();
+  }
+  // pages that link to this one (@ mentions or as a sub-page link)
+  function backlinks(p) {
+    return S.settings.pages.filter((x) => !x.trashed && x.id !== p.id && (x.blocks || []).some((b) => (b.html || "").includes(`data-page="${p.id}"`) || (b.type === "page" && b.ref === p.id)));
+  }
+
+  // ---------- DB 필터 ----------
+  const OPS = { text: [["has", "포함"], ["is", "같음"], ["empty", "비어 있음"], ["filled", "비어 있지 않음"]], number: [["gt", "보다 큼"], ["lt", "보다 작음"], ["is", "같음"], ["empty", "비어 있음"]],
+    check: [["on", "체크됨"], ["off", "체크 안 됨"]], date: [["is", "이 날짜"], ["after", "이후"], ["before", "이전"], ["empty", "비어 있음"]] };
+  const opsFor = (c) => OPS[c.type] || OPS.text;
+  function passes(b, r) {
+    const f = b.filter; if (!f) return true;
+    const c = b.cols.find((x) => x.id === f.col); if (!c) return true;
+    const v = cellVal(r, c), sv = String(v ?? "").toLowerCase(), q = String(f.val ?? "").toLowerCase();
+    switch (f.op) {
+      case "has": return sv.includes(q);
+      case "is": return c.type === "multi" ? sv.split(",").map((x) => x.trim()).includes(q) : c.type === "number" ? Number(v) === Number(f.val) : sv === q;
+      case "empty": return v === undefined || v === null || v === "" || v === false;
+      case "filled": return !(v === undefined || v === null || v === "" || v === false);
+      case "gt": return v !== "" && v != null && Number(v) > Number(f.val);
+      case "lt": return v !== "" && v != null && Number(v) < Number(f.val);
+      case "on": return !!v; case "off": return !v;
+      case "after": return !!v && v > f.val; case "before": return !!v && v < f.val;
+      default: return true;
+    }
+  }
+  function openFilter(bid, anchor) {
+    const [p, i] = findBlock(bid); const b = p?.blocks[i]; if (!b) return;
+    const m = $("bmenu"), r = anchor.getBoundingClientRect();
+    const f = b.filter || { col: b.cols[0].id, op: opsFor(b.cols[0])[0][0], val: "" };
+    const colSel = h("select", { "aria-label": "열" }, b.cols.map((c) => h("option", { value: c.id, text: c.name })));
+    const opSel = h("select", { "aria-label": "조건" }), val = h("input", { "aria-label": "값", placeholder: "값", autocomplete: "off" });
+    const sync2 = () => {
+      const c = b.cols.find((x) => x.id === colSel.value) || b.cols[0];
+      opSel.replaceChildren(...opsFor(c).map(([o, n]) => h("option", { value: o, text: n })));
+      if (opsFor(c).some(([o]) => o === f.op)) opSel.value = f.op;
+      val.type = c.type === "date" ? "date" : "text"; val.inputMode = c.type === "number" ? "decimal" : "";
+      val.hidden = ["empty", "filled", "on", "off"].includes(opSel.value);
+    };
+    colSel.value = f.col; sync2(); val.value = f.val || "";
+    colSel.addEventListener("change", sync2); opSel.addEventListener("change", sync2);
+    const apply2 = () => { dbUpdate(bid, (blk) => { blk.filter = { col: colSel.value, op: opSel.value, val: val.value }; }, true); closeBlockMenu(); };
+    val.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); apply2(); } });
+    m.replaceChildren(h("div", { class: "sh", text: "필터 (모든 보기에 적용)" }), h("div", { class: "fform" }, colSel, opSel, val),
+      h("div", { class: "racts" }, h("button", { type: "button", class: "danger", text: "필터 없애기", onclick: () => { dbUpdate(bid, (blk) => { delete blk.filter; }, true); closeBlockMenu(); } }),
+        h("button", { type: "button", class: "primary", text: "적용", onclick: apply2 })));
+    m.hidden = false; m.classList.add("rowed");
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - 300)) + "px"; m.style.top = Math.min(r.bottom + 4, innerHeight - 240) + "px";
+  }
+  function filterLabel(b) {
+    const f = b.filter; if (!f) return "";
+    const c = b.cols.find((x) => x.id === f.col); if (!c) return "";
+    const op = (opsFor(c).find(([o]) => o === f.op) || [])[1] || "";
+    return `${c.name} ${["empty", "filled", "on", "off"].includes(f.op) ? op : `${f.val} ${op}`}`;
+  }
+
+  // ---------- 주소로 화면 기억 (새로고침·뒤로가기) ----------
+  const hashFor = (tab, page) => (tab === "page" && page ? "#p/" + page : tab && tab !== "view" ? "#" + tab : "");
+  function readHash() {
+    const hs = location.hash.slice(1);
+    if (hs.startsWith("p/")) { const id = hs.slice(2); return S.settings.pages.some((p) => p.id === id && !p.trashed) ? ["page", id] : null; }
+    if (hs.startsWith("d/")) return ["view", null, hs.slice(2)];
+    return ["wish", "settings", "calset", "trash"].includes(hs) ? [hs, null] : hs === "" ? null : null;
+  }
+  function rememberPlace() {
+    try { localStorage.setItem("goal-calendar:last", JSON.stringify([S.tab, S.page])); } catch (e) {}
+    const want = hashFor(S.tab, S.page);
+    if (location.hash !== want && (location.hash || want)) history[navFromPop ? "replaceState" : "pushState"](null, "", want || location.pathname + location.search);
+  }
+  let navFromPop = false;
   // ---------- 데이터베이스 보기: 표 · 보드 · 목록 · 캘린더 ----------
   const VIEWS = [["table", "표"], ["board", "보드"], ["list", "목록"], ["cal", "캘린더"]];
   const dbMonth = {};
@@ -2419,15 +2601,19 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const tabs = h("div", { class: "dbtabs", role: "tablist" }, VIEWS.map(([v, label]) => h("button", { type: "button", role: "tab", "aria-selected": String(view === v), class: view === v ? "on" : "",
       text: label, onclick: () => dbUpdate(b.id, (blk) => { blk.view = v; }, true) })));
     const body = view === "board" ? boardEl(b) : view === "list" ? listEl(b) : view === "cal" ? dbCalEl(b) : tableEl(b);
+    const fl = filterLabel(b);
+    const fbtn = h("button", { type: "button", class: "dbfilter" + (fl ? " on" : ""), text: fl ? "필터: " + fl : "⚲ 필터", onclick: (e) => { e.stopPropagation(); openFilter(b.id, e.currentTarget); } });
+    tabs.append(fbtn);
     return h("div", { class: "dbouter" }, tabs, body);
   }
   // a little chip for a cell value (used by board, list, calendar)
   function propChips(b, r, skip) {
-    return b.cols.filter((c) => c.id !== skip && c !== titleCol(b)).map((c) => {
-      const v = cellVal(r, c); if (v === undefined || v === null || v === "" || v === false) return null;
+    return b.cols.filter((c) => c.id !== skip && c !== titleCol(b)).flatMap((c) => {
+      const v = cellVal(r, c); if (v === undefined || v === null || v === "" || v === false) return [];
+      if (c.type === "multi") return String(v).split(",").map((x) => x.trim()).filter(Boolean).map((x) => h("span", { class: "chipv sel", title: c.name, text: x }));
       const txt = c.type === "check" ? "✓ " + c.name : c.type === "date" ? md(v) : c.type === "number" ? Number(v).toLocaleString("ko-KR") : String(v);
-      return h("span", { class: "chipv" + (c.type === "select" ? " sel" : ""), title: c.name, text: txt });
-    }).filter(Boolean);
+      return [h("span", { class: "chipv" + (c.type === "select" ? " sel" : ""), title: c.name, text: txt })];
+    });
   }
   function boardEl(b) {
     let g = b.cols.find((c) => c.id === b.groupBy && c.type === "select") || b.cols.find((c) => c.type === "select");
@@ -2439,7 +2625,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const pick = cols.length > 1 ? h("select", { class: "dbgroup", "aria-label": "묶을 열" }, cols.map((c) => h("option", { value: c.id, text: c.name + "(으)로 묶기" }))) : null;
     if (pick) { pick.value = g.id; pick.addEventListener("change", () => dbUpdate(b.id, (blk) => { blk.groupBy = pick.value; }, true)); }
     return h("div", {}, pick, h("div", { class: "board" }, groups.map((gv) => {
-      const rows = (b.rows || []).filter((r) => (cellVal(r, g) || "") === gv);
+      const rows = sortedRows(b).filter((r) => (cellVal(r, g) || "") === gv);
       const col = h("div", { class: "bcol" },
         h("div", { class: "bcolh" }, h("span", { class: "tagname" + (gv ? "" : " none"), text: gv || "없음" }), h("span", { class: "sub num", text: rows.length })),
         ...rows.map((r) => { const card = h("div", { class: "bcard", draggable: "true", tabindex: "0", "data-row": r.id, onclick: (e) => openRowEditor(b.id, r.id, e.currentTarget) },
@@ -2472,7 +2658,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const first = mk + "-01", last = ymd(new Date(y, m, 0)), t = today();
     const cells = [];
     for (let ds = mondayOf(first); ds <= last || wd(ds) !== 0; ds = addDays(ds, 1)) {
-      const rows = (b.rows || []).filter((r) => cellVal(r, dc) === ds);
+      const rows = sortedRows(b).filter((r) => cellVal(r, dc) === ds);
       cells.push(h("div", { class: "dcell" + (mKey(ds) !== mk ? " out" : "") + (ds === t ? " today" : ""), onclick: (e) => {
           if (e.target.closest(".dchip")) return;
           const nid = newId(); dbUpdate(b.id, (blk) => blk.rows.push({ id: nid, cells: { [dc.id]: ds } }), true);
@@ -2626,7 +2812,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
           inp.addEventListener("change", () => set(inp.checked));
         } else {
           inp = h("input", { type: c.type === "date" ? "date" : "text", inputmode: c.type === "number" ? "decimal" : null, value: v ?? "", "aria-label": c.name, autocomplete: "off",
-            list: c.type === "select" ? "dl-" + c.id : null, spellcheck: "false" });
+            list: c.type === "select" ? "dl-" + c.id : null, spellcheck: "false", placeholder: c.type === "multi" ? "쉼표로 여러 개" : null });
           inp.addEventListener("input", () => {
             const val = c.type === "number" ? inp.value.replace(/[^0-9.-]/g, "") : inp.value;
             set(val, true);
@@ -2645,7 +2831,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         }
         const td = h("td", { class: "c-" + c.id + " t-" + c.type }, inp);
         if (c.type === "url") { const u = safeLink(v); if (u) td.append(h("a", { href: u, target: "_blank", rel: "noopener noreferrer", class: "ulink", text: "↗", "aria-label": "링크 열기" })); }
-        if (c.type === "select" && v) td.classList.add("tagged");
+        if ((c.type === "select" || c.type === "multi") && v) td.classList.add("tagged");
         tr.append(td);
       }
       tr.append(h("td", { class: "rdel" }, h("button", { type: "button", "aria-label": "행 지우기", title: "행 지우기", text: "×",
@@ -2794,6 +2980,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       title, h("div", { class: "blocks", id: "blocks", tabindex: "-1" }, ),
       tplBar(p),
       h("div", { class: "bfill", onclick: clickBelow, title: "눌러서 이어 쓰기" }),
+      (() => { const bl = backlinks(p); return bl.length ? h("div", { class: "backlinks" }, h("div", { class: "sh", text: `이 페이지를 언급한 곳 ${bl.length}` }),
+        ...bl.map((x) => h("button", { type: "button", class: "plink", onclick: () => go("page", x.id) }, h("span", { class: "ic", text: x.icon || "▤" }), h("span", { text: x.title || "제목 없음" })))) : null; })(),
       h("p", { class: "hint", text: "'/' 블록 · '# ' 제목 · '- ' 목록 · '[] ' 할 일 · '> ' 토글 · Tab 들여쓰기 · 글자 드래그 → 서식 · ⋮⋮ 끌어서 옮기기 · Esc 블록 선택" }),
     ].filter(Boolean));
     drawBlocks();
@@ -2818,7 +3006,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     paintSel();
   }
   // ---- rich text: only b / i / u / s / code / links are kept ----
-  const TAGS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", STRIKE: "s", DEL: "s", CODE: "code", A: "a", MARK: "mark" };
+  const TAGS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", STRIKE: "s", DEL: "s", CODE: "code", A: "a", MARK: "mark", SPAN: "span" };
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   function clean(html) {
     const tpl = document.createElement("template"); tpl.innerHTML = html;
@@ -2830,7 +3018,10 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         if (n.tagName === "BR") { s += "\n"; continue; }
         const inner = walk(n), tag = TAGS[n.tagName];
         if (n.tagName === "DIV" || n.tagName === "P") s += (s && !s.endsWith("\n") ? "\n" : "") + inner;
+        else if (tag === "a" && /^[a-z0-9]{4,30}$/.test(n.dataset.page || "")) s += `<a data-page="${n.dataset.page}" href="#p/${n.dataset.page}">${inner}</a>`;
+        else if (tag === "a" && /^\d{4}-\d{2}-\d{2}$/.test(n.dataset.date || "")) s += `<a data-date="${n.dataset.date}" href="#d/${n.dataset.date}">${inner}</a>`;
         else if (tag === "a") { const u = safeLink(n.getAttribute("href")); s += u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner; }
+        else if (tag === "span") s += COLOR_OK.has(n.dataset.c) && inner ? `<span data-c="${n.dataset.c}">${inner}</span>` : inner;
         else if (tag) s += inner ? `<${tag}>${inner}</${tag}>` : "";
         else s += inner;
       }
@@ -2840,7 +3031,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     do { prev = out; out = out.replace(/<\/(b|i|u|s|code|mark)><\1>/g, ""); } while (out !== prev); // <b>a</b><b>b</b> → <b>ab</b>
     return out;
   }
-  const styled = (el) => !!el.querySelector("b,i,u,s,code,a,strong,em,strike,del,mark");
+  const styled = (el) => !!el.querySelector("b,i,u,s,code,a,strong,em,strike,del,mark,span[data-c]");
   // keep a block's plain text and (if any) its formatting in step with what is on screen
   function readBlock(el, blk) { blk.text = btext(el).replace(/\u200b/g, ""); if (styled(el)) blk.html = clean(el.innerHTML); else delete blk.html; }
   function textRange(el, a, b) {
@@ -2886,7 +3077,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
   function blockEl(b, num) {
     const ind = indentOf(b);
-    const wrap = h("div", { class: "blk b-" + b.type + (b.checked ? " checked" : "") + (b.type === "toggle" && b.size ? " sz-" + b.size : ""), "data-id": b.id, style: `--ind: ${ind}` });
+    const wrap = h("div", { class: "blk b-" + b.type + (b.checked ? " checked" : "") + (b.type === "toggle" && b.size ? " sz-" + b.size : "") + (COLOR_OK.has(b.color) ? " col-" + b.color : ""), "data-id": b.id, style: `--ind: ${ind}` });
     const handle = h("button", { type: "button", class: "bh", "aria-label": "블록 메뉴 (끌어서 옮기기)", title: "끌어서 옮기기 · 눌러서 메뉴", text: "⋮⋮",
       onclick: (e) => { e.stopPropagation(); if (dragB.moved) return; openBlockMenu(b.id, handle); } });
     handle.addEventListener("pointerdown", (e) => startBlockDrag(e, b.id));
@@ -2944,7 +3135,12 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       wrap.append(body);
     }
     t.addEventListener("paste", plainPaste);
-    t.addEventListener("click", (e) => { const a = e.target.closest("a"); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); } });
+    t.addEventListener("click", (e) => {
+      const a = e.target.closest("a"); if (!a) return;
+      if (a.dataset.page) { e.preventDefault(); go("page", a.dataset.page); return; }
+      if (a.dataset.date) { e.preventDefault(); go("view"); select(a.dataset.date, false); return; }
+      if (e.metaKey || e.ctrlKey) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); }
+    });
     t.addEventListener("input", (e) => {
       const [p, i] = findBlock(b.id); if (i < 0) return; const cur = p.blocks[i];
       if (t.innerText === "\n") t.textContent = "";
@@ -2965,9 +3161,17 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       const off = caretOf(t), upto = btext(t).slice(0, off), si = upto.lastIndexOf("/");
       if (si >= 0 && (si === 0 || /\s/.test(upto[si - 1])) && !/\s/.test(upto.slice(si + 1)) && upto.length - si <= 16) openSlash(b.id, si, upto.slice(si + 1), t);
       else closeSlash();
+      const ai = upto.lastIndexOf("@");
+      if (!slash.open && ai >= 0 && (ai === 0 || /\s/.test(upto[ai - 1])) && !/[\s]/.test(upto.slice(ai + 1)) && upto.length - ai <= 20) openMention(b.id, ai, upto.slice(ai + 1), t);
+      else if (ment.open) closeMention();
       saveSoon(true);
     });
     t.addEventListener("keydown", (e) => {
+      if (ment.open && ment.bid === b.id) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); ment.idx = (ment.idx + (e.key === "ArrowDown" ? 1 : -1) + ment.items.length) % Math.max(1, ment.items.length); paintMention(); return; }
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (ment.items[ment.idx]) pickMention(ment.items[ment.idx]); else closeMention(); return; }
+        if (e.key === "Escape") { e.preventDefault(); closeMention(); return; }
+      }
       if (slash.open && slash.bid === b.id) {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); slash.idx = (slash.idx + (e.key === "ArrowDown" ? 1 : -1) + slash.items.length) % Math.max(1, slash.items.length); paintSlash(); return; }
         if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (slash.items[slash.idx]) pickSlash(slash.items[slash.idx][0]); else closeSlash(); return; }
@@ -3289,6 +3493,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       h("button", { type: "button", text: "→ 들여쓰기 (Tab)", onclick: act((p, i) => { shiftIndent(p, i, 1); }) }),
       h("button", { type: "button", text: "← 내어쓰기 (⇧Tab)", onclick: act((p, i) => { shiftIndent(p, i, -1); }) }),
       h("button", { type: "button", text: "⧉ 복제", onclick: act((p, i) => { if (p.blocks[i].type !== "page") p.blocks.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(p.blocks[i])), id: newId() }); }) }),
+      ...colorMenu((c) => { act((p, i) => { for (const x of many ? p.blocks.filter((y) => selIds.has(y.id)) : [p.blocks[i]]) { if (c) x.color = c; else delete x.color; } })(); }, findBlock(bid)[0]?.blocks[findBlock(bid)[1]]?.color),
       h("div", { class: "sh", text: "전환" }),
       ...BLOCKS.filter(([ty]) => !["page", "divider", "table", "image"].includes(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { for (const b of many ? p.blocks.filter((x) => selIds.has(x.id)) : [p.blocks[i]]) { if (b.type === "page" || b.type === "divider" || b.type === "table") continue; b.type = ty; if (ty === "todo") b.checked = !!b.checked; if (ty === "toggle") b.open = true; } }) },
         h("span", { class: "si", text: ic }), h("span", { text: label }))),
@@ -3642,6 +3847,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     emptyArmed = false; $("trashEmpty").textContent = "휴지통 비우기";
     purgePages(new Set(S.settings.pages.filter((p) => p.trashed).map((p) => p.id))); save(); toast("휴지통을 비웠어요");
   };
+  $("fmtColor").addEventListener("mousedown", (e) => e.preventDefault());
+  $("fmtColor").addEventListener("click", () => openColorPick($("fmtColor")));
+  document.addEventListener("mousedown", (e) => { if (!$("colorPick").hidden && !e.target.closest("#colorPick, #fmtColor")) $("colorPick").hidden = true; });
   document.querySelectorAll("#fmtbar [data-f]").forEach((b) => { b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", () => fmt(b.dataset.f)); });
   document.addEventListener("selectionchange", () => requestAnimationFrame(paintFmtBar));
   document.addEventListener("keydown", onSelKey);
@@ -3657,7 +3865,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   $("wishShow").addEventListener("change", () => { try { localStorage.setItem("goal-calendar:hidewish", $("wishShow").checked ? "0" : "1"); } catch (e) {} renderDrawer(); });
   document.addEventListener("click", (e) => {
     // the click that opened the menu must not close it again
-    if (!$("bmenu").hidden && !$("bmenu").contains(e.target) && !e.target.closest(".bh, .dbh, .bcard, .lrow, .dchip, .dcell")) closeBlockMenu();
+    if (!$("bmenu").hidden && !$("bmenu").contains(e.target) && !e.target.closest(".bh, .dbh, .bcard, .lrow, .dchip, .dcell, .dbfilter")) closeBlockMenu();
     if (menuFor && !e.target.closest("#drawer")) { menuFor = null; renderDrawer(); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeBlockMenu(); });
@@ -3747,7 +3955,19 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   });
 
   load();
+  // open where you were: the address first (#p/…), otherwise the last place on this device
+  (() => {
+    let at = readHash();
+    if (!at && !location.hash) { try { const l = JSON.parse(localStorage.getItem("goal-calendar:last") || "null"); if (l && (l[0] !== "page" || S.settings.pages.some((p) => p.id === l[1] && !p.trashed))) at = l; } catch (e) {} }
+    if (at) { S.tab = at[0]; S.page = at[1] || null; if (at[2]) { S.sel = at[2]; S.view = mKey(at[2]); } }
+  })();
+  window.addEventListener("popstate", () => {
+    const at = readHash() || ["view", null];
+    navFromPop = true; navMoving = true; go(at[0], at[1]); navMoving = false; navFromPop = false;
+    if (at[2]) select(at[2], false);
+  });
   render();
+  { const want = hashFor(S.tab, S.page); if (location.hash !== want) history.replaceState(null, "", want || location.pathname + location.search); }
   try { navigator.storage?.persist?.(); } catch (e) {}
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
