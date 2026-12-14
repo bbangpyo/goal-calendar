@@ -166,10 +166,22 @@ function onServer(docs) {
   if (changes.size) flush();
 }
 
+// safety net: if something keeps saving the same thing over and over, stop for a minute instead of
+// burning through the free daily quota
+const recentWrites = [];
+let pausedUntil = 0;
 async function flush() {
   if (!user || !ready || inflight) return;
   const changes = unsent();
   if (!changes.size) { paint(); return; }
+  const now = Date.now();
+  while (recentWrites.length && now - recentWrites[0] > 60000) recentWrites.shift();
+  if (now < pausedUntil) return;
+  if (recentWrites.length >= 40) {
+    pausedUntil = now + 60000; error = "저장이 너무 잦아서 연동을 1분 멈췄어요. 다른 기기에 옛 버전 앱이 열려 있으면 닫아 주세요.";
+    paint(); setTimeout(flush, 60500); return;
+  }
+  recentWrites.push(now);
   inflight = true;
   const uid = user.uid;
   paint();

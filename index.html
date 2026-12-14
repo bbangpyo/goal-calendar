@@ -4001,6 +4001,22 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   });
 
   load();
+  // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
+  // an old copy left open somewhere can keep saving old content, so every open copy updates itself
+  const APP_VERSION = 52;
+  async function checkUpdate() {
+    try {
+      const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
+      const v = (await r.json()).v; if (!(v > APP_VERSION)) return;
+      const typing = document.activeElement?.closest?.("input, textarea, [contenteditable]");
+      if (typing) { setTimeout(checkUpdate, 15000); return; } // wait until you stop typing
+      flushSave(); persist(); toast("새 버전으로 바꾸는 중…");
+      setTimeout(() => location.reload(), 600);
+    } catch (e) {}
+  }
+  setInterval(checkUpdate, 120000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+  setTimeout(checkUpdate, 3000);
   // open where you were: the address first (#p/…), otherwise the last place on this device
   (() => {
     let at = readHash();
