@@ -626,6 +626,7 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 .blk { margin-left: calc(var(--ind, 0) * 26px); }
 .blk.selected { background: color-mix(in srgb, var(--todo) 16%, transparent); }
 .blk.dragging { opacity: .35; }
+body.sweeping, body.sweeping * { user-select: none !important; -webkit-user-select: none !important; }
 body.dragging-block, body.dragging-block * { cursor: grabbing !important; user-select: none !important; }
 .blk .bh { touch-action: none; }
 #pageView { position: relative; }
@@ -3673,8 +3674,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         if (styled(box)) nb.html = clean(box.innerHTML);
         if (nb.type === "todo") nb.checked = false;
         let at = i + 1;
-        if (cur.type === "toggle") { cur.open = true; nb.indent = indentOf(cur) + 1; } // inside the toggle, like Notion
-        else at = cur.type === "text" || LISTY.has(cur.type) ? i + 1 : i + 1;
+        if (cur.type === "toggle" && cur.open) nb.indent = indentOf(cur) + 1; // an open toggle: the first line inside it
+        else if (cur.type === "toggle") at = groupEnd(p.blocks, i); // a closed toggle: just the next line, after what it hides
+        else at = i + 1;
         p.blocks.splice(at, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
       }
       if (e.key === "Backspace" && caretOf(t) === 0 && getSelection().isCollapsed) {
@@ -3838,6 +3840,44 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     selAnchor = anchor; document.activeElement?.blur?.(); paintSel(); $("blocks").focus({ preventScroll: true });
   }
   function clearSel() { if (!selIds.size) return; selIds.clear(); selAnchor = null; paintSel(); }
+  // ---- drag across lines to select whole blocks, like Notion: press in a line (or in the margin beside
+  // the lines) and move into another line. Then the ⋮⋮ handle of any selected block moves them all ----
+  const sweep = { from: null, inBlk: false, on: false, at: null, x: 0, y: 0 };
+  function blockAtY(y) {
+    let best = null, gap = Infinity;
+    for (const el of document.querySelectorAll("#blocks > .blk")) {
+      const r = el.getBoundingClientRect(); if (y >= r.top && y < r.bottom) return el;
+      const d = Math.min(Math.abs(y - r.top), Math.abs(y - r.bottom)); if (d < gap) { gap = d; best = el; }
+    }
+    return best;
+  }
+  document.addEventListener("mousedown", (e) => {
+    sweep.from = null; sweep.on = false; sweep.at = null;
+    if (e.button !== 0 || e.shiftKey || S.tab !== "page") return;
+    const t = e.target;
+    const pane = $("pageView")?.closest(".pane") || $("pageView"); // the page and the empty margins beside it
+    if (!pane?.contains(t) || t.closest("input, textarea, select, button, a, video, audio, iframe, .bh, .tplbar, .crumbs, .ptitle")) return;
+    const inBlk = t.closest("#blocks > .blk");
+    if (!inBlk) { const L = $("blocks")?.getBoundingClientRect(); if (!L || e.clientY < L.top - 8 || e.clientY > L.bottom + 40) return; }
+    const el = inBlk || blockAtY(e.clientY); if (!el) return;
+    Object.assign(sweep, { from: el.dataset.id, inBlk: !!inBlk, x: e.clientX, y: e.clientY });
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (!sweep.from) return;
+    if (!(e.buttons & 1)) { sweep.from = null; return; }
+    if (!sweep.on && Math.abs(e.clientY - sweep.y) < 6 && Math.abs(e.clientX - sweep.x) < 6) return;
+    const el = blockAtY(e.clientY); if (!el) return;
+    const id = el.dataset.id;
+    if (!sweep.on && sweep.inBlk && id === sweep.from) return; // still in the first line: ordinary text selection
+    if (!sweep.on) { sweep.on = true; document.body.classList.add("sweeping"); closeSlash(); }
+    getSelection().removeAllRanges();
+    if (id === sweep.at) return;
+    sweep.at = id; selAnchor = sweep.from; extendSel(id);
+  });
+  document.addEventListener("mouseup", () => {
+    if (sweep.on) { document.body.classList.remove("sweeping"); getSelection().removeAllRanges(); }
+    sweep.from = null; sweep.on = false;
+  });
   // selected blocks plus anything nested under them, in page order
   function selGroupIds() {
     const p = curPage(), out = new Set();
@@ -4439,7 +4479,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 63;
+  const APP_VERSION = 64;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4478,6 +4518,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=63"></script>
+<script type="module" src="sync.js?v=64"></script>
 </body>
 </html>
