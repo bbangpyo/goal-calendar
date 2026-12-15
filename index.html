@@ -1494,7 +1494,10 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       // the page you are typing in keeps what is on your screen; it is sent up again right after
       const open = S.tab === "page" && $("pageView").contains(document.activeElement) ? S.settings.pages.find((x) => x.id === S.page) : null;
       if (open) commitEditing();
+      const before = new Map((S.settings.pages || []).map((p) => [p.id, verJson(p)]));
       S.settings = normSettings(st.settings); S.months = st.months;
+      // a page that arrives from another device much emptier than here: keep how it was here in its history
+      for (const p of S.settings.pages) { const was = before.get(p.id); if (was && verBig(was, verJson(p))) verPut(p.id, Date.now() - 1, was); }
       if (open) {
         const k = S.settings.pages.findIndex((x) => x.id === open.id);
         if (k < 0) S.settings.pages.push(open);
@@ -2506,7 +2509,11 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     ["swift", "Swift"], ["kotlin", "Kotlin"], ["go", "Go"], ["rust", "Rust"], ["html", "HTML"], ["css", "CSS"], ["sql", "SQL"], ["json", "JSON"], ["bash", "Bash"], ["markdown", "Markdown"]];
   const PH = { text: "'/'를 입력해 블록 고르기", h1: "제목 1", h2: "제목 2", h3: "제목 3", todo: "할 일", bullet: "목록", num: "목록", toggle: "토글", quote: "인용", callout: "내용을 입력하세요", code: "코드를 입력하세요" };
   const LISTY = new Set(["todo", "bullet", "num"]);
-  const curPage = () => S.settings.pages.find((p) => p.id === S.page);
+  const pageOf = () => S.settings.pages.find((p) => p.id === S.page);
+  // the page being edited: only the one whose editor is on screen. If the editor shows another page than
+  // the one the app thinks is open, nothing is written, so typing, ⌘Z or a template can never land in a
+  // different page (this once put a test page's text over a whole page)
+  const curPage = () => { const id = $("pageView")?.dataset.id; return id && id !== S.page ? null : pageOf(); };
   const findBlock = (id) => { const p = curPage(); return [p, p ? p.blocks.findIndex((b) => b.id === id) : -1]; };
   let pageSaveT = 0, savePending = false;
   function saveSoon(typing) { const cp = curPage(); if (cp) cp.mt = Date.now(); refreshToc(); histRecord(typing === true); if ($("tplBar")) setTimeout(hideTplBar, 0); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
@@ -2805,6 +2812,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   function copyBlocks(list) { return (list || []).filter((x) => x.type !== "page").map((x) => ({ ...JSON.parse(JSON.stringify(x)), id: newId() })); }
   function applyTemplate(title, icon, blocks) {
     const p = curPage(); if (!p) return;
+    if (!freshPage(p)) { $("tplBar")?.remove(); return; } // a template only ever fills an empty page
     p.title = title; if (icon) p.icon = icon; p.blocks = blocks.length ? blocks : [T("text", "")];
     $("pageView").dataset.id = ""; save(); renderPage();
   }
@@ -2866,6 +2874,15 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const VER_GAP = 10 * 60 * 1000, VER_KEEP = 30 * 24 * 3600 * 1000;
   const verJson = (p) => JSON.stringify({ title: p.title || "", icon: p.icon || "", blocks: p.blocks || [] });
   let verBase = null; const verLast = {};
+  // a big loss (most of the page gone, or the title changed while it shrank) always keeps the version
+  // from just before, however soon after the last one
+  function verBig(a, b) {
+    try {
+      a = JSON.parse(a); b = JSON.parse(b);
+      const n = (x) => JSON.stringify(x.blocks || []).length, na = n(a), nb = n(b);
+      return na > 200 && (nb < na / 2 || (!!a.title && a.title !== b.title && nb < na));
+    } catch (e) { return false; }
+  }
   function verOpen(p) { verBase = { id: p.id, json: verJson(p), t: p.mt || Date.now() }; }
   async function verPut(pid, t, json) {
     await files.run("ver", "readwrite", (s) => s.put({ page: pid, t, json }, pid + "~" + t)).catch(() => {});
@@ -2876,7 +2893,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     if (verBase?.id !== p.id) { verOpen(p); return; }
     const now = Date.now(), cur = verJson(p);
     if (cur === verBase.json) return;
-    if (now - (verLast[p.id] || 0) >= VER_GAP) { verLast[p.id] = now; verPut(p.id, verBase.t, verBase.json); }
+    if (verBig(verBase.json, cur) || now - (verLast[p.id] || 0) >= VER_GAP) { verLast[p.id] = now; verPut(p.id, verBase.t, verBase.json); }
     verBase = { id: p.id, json: cur, t: now };
   }
   async function verList(pid) {
@@ -3280,8 +3297,14 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     hist.typing = typing; hist.at = at; hist.t = now; hist.redo = []; hist.lastChar = typing ? charBeforeCaret() : "";
     if (hist.stack.length > 300) hist.stack.shift();
   }
+  // the undo steps belong to one page: never apply them to another one
+  function histOk() {
+    const p = curPage(); if (!p) return false;
+    if (hist.pid === p.id) return true;
+    histReset(p); return false;
+  }
   function histApply(entry, caret, fallback) {
-    const p = curPage(); if (!p) return;
+    const p = curPage(); if (!p || hist.pid !== p.id) return;
     const d = JSON.parse(entry.s); p.title = d.title; p.blocks = d.blocks; p.mt = Date.now();
     $("pageView").dataset.id = ""; document.activeElement?.blur?.();
     renderPage(); renderDrawer(); savePending = true; flushSave();
@@ -3290,12 +3313,12 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
   // undo: go back one step and put the cursor where that step's change was made
   function undo() {
-    if (hist.stack.length < 2) { toast("더 되돌릴 게 없어요"); return; }
+    if (!histOk() || hist.stack.length < 2) { toast("더 되돌릴 게 없어요"); return; }
     const gone = hist.stack.pop(); hist.redo.push(gone);
     const back = hist.stack[hist.stack.length - 1];
     histApply(back, gone.at, back.at); // where the change was made, or else where you were just before it
   }
-  function redo() { if (!hist.redo.length) return; const e = hist.redo.pop(); hist.stack.push(e); histApply(e, e.at); }
+  function redo() { if (!histOk() || !hist.redo.length) return; const e = hist.redo.pop(); hist.stack.push(e); histApply(e, e.at); }
 
   // ---------- 휴지통 ----------
   const live = (p) => !p.trashed;
@@ -3328,7 +3351,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   function renderPage() {
     const box = $("pageView");
     if (S.tab !== "page") { box.dataset.id = ""; return; }
-    const p = curPage();
+    const p = pageOf();
     if (!p || p.trashed) { S.tab = "view"; box.dataset.id = ""; setTimeout(render, 0); return; }
     if (!Array.isArray(p.blocks) || !p.blocks.length) p.blocks = [{ id: newId(), type: "text", text: "" }];
     if (box.dataset.id === p.id && box.contains(document.activeElement)) return; // never interrupt typing
@@ -3339,7 +3362,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     for (let q = p; q && q.parent && !seen.has(q.parent);) { seen.add(q.parent); q = S.settings.pages.find((x) => x.id === q.parent); if (q) crumbs.unshift(q); }
     const title = h("input", { class: "ptitle", id: "pTitle", placeholder: "제목 없음", autocomplete: "off", "aria-label": "페이지 제목" });
     title.value = p.title || "";
-    title.addEventListener("input", () => { const pp = curPage(); if (!pp) return; pp.title = title.value; renderDrawer(); saveSoon(true); });
+    title.addEventListener("input", () => { const pp = curPage(); if (!pp || pp.id !== p.id) return; pp.title = title.value; renderDrawer(); saveSoon(true); });
     title.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === "ArrowDown") && !e.isComposing) { e.preventDefault(); focusBlock(curPage().blocks[0].id, 0); } });
     box.replaceChildren(...[
       crumbs.length ? h("div", { class: "crumbs" }, crumbs.flatMap((c) => [h("button", { type: "button", text: c.title || "제목 없음", onclick: () => go("page", c.id) }), h("span", { text: "/" })])) : null,
@@ -3983,7 +4006,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
   function render() {
     rendering = true;
-    try { renderTabs(); renderCalendar(); renderDay(); renderEvents(); renderAppts(); renderWeek(); renderPer("m"); renderPer("y"); renderWish(); renderPage(); renderTrash(); renderDrawer(); renderSettings(); renderHeader(); }
+    // one part failing to draw must not stop the rest (above all the page editor, which has to follow the open page)
+    try { for (const f of [renderTabs, renderCalendar, renderDay, renderEvents, renderAppts, renderWeek, () => renderPer("m"), () => renderPer("y"), renderWish, renderPage, renderTrash, renderDrawer, renderSettings, renderHeader]) try { f(); } catch (e) { console.error(e); } }
     finally { rendering = false; S.pop = null; }
     const f = $("edit-field");
     if (f && document.activeElement !== f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -4416,7 +4440,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 59;
+  const APP_VERSION = 60;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4455,6 +4479,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=59"></script>
+<script type="module" src="sync.js?v=60"></script>
 </body>
 </html>

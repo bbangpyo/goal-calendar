@@ -1,7 +1,7 @@
 // Offline support: always try the network first so updates pushed to GitHub show up,
 // and fall back to the saved copy when the phone is offline.
-const CACHE = "goal-calendar-v59";
-const ASSETS = ["./", "./index.html", "./sync.js?v=59", "./firebase-config.js?v=59", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+const CACHE = "goal-calendar-v60";
+const ASSETS = ["./", "./index.html", "./sync.js?v=60", "./firebase-config.js?v=60", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
