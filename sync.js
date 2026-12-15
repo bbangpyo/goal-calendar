@@ -9,7 +9,7 @@
 // Cloud layout: users/{uid}/data/settings, users/{uid}/data/{YYYY-MM} and users/{uid}/data/pg-{pageId}
 // Files: users/{uid}/files/{id} (name, size, type, pieces) with the bytes in users/{uid}/files/{id}/c/{n}
 // Page history: users/{uid}/ver/{pageId}~{time}
-import { firebaseConfig } from "./firebase-config.js?v=61";
+import { firebaseConfig } from "./firebase-config.js?v=62";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 const GC = window.GC;

@@ -562,9 +562,10 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 .b-toggle.sz-h2 .bt { font-size: 1.4rem; font-weight: 400; line-height: 1.35; }
 .b-toggle.sz-h3 .bt { font-size: 1.15rem; font-weight: 400; }
 .b-toggle.sz-h1, .b-toggle.sz-h2 { margin-top: 10px; }
-.b-toggle.sz-h1 .btog { height: 44px; font-size: 1rem; }
-.b-toggle.sz-h2 .btog { height: 36px; font-size: .9rem; }
-.b-toggle.sz-h3 .btog { height: 30px; }
+/* the arrow grows with the toggle's text: always .8 of the letter size, and as wide as it needs */
+.b-toggle.sz-h1 .btog { height: 44px; width: 34px; font-size: 1.4rem; }
+.b-toggle.sz-h2 .btog { height: 38px; width: 28px; font-size: 1.12rem; }
+.b-toggle.sz-h3 .btog { height: 30px; width: 23px; font-size: .92rem; }
 .bpre { flex: none; min-width: 18px; text-align: center; line-height: 1.6; padding-top: 2px; color: var(--ink); }
 .bpre.num { min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
 .bcheck { flex: none; width: 18px; height: 18px; margin-top: 6px; border: 1.5px solid var(--line-strong); border-radius: 4px; background: var(--surface); padding: 0; display: grid; place-items: center; }
@@ -4438,7 +4439,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 61;
+  const APP_VERSION = 62;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4477,6 +4478,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=61"></script>
+<script type="module" src="sync.js?v=62"></script>
 </body>
 </html>
