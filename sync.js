@@ -7,7 +7,7 @@
 // Nothing counts as sent until the server confirms it; changes made offline survive closing the app.
 //
 // Cloud layout: users/{uid}/data/settings, users/{uid}/data/{YYYY-MM} and users/{uid}/data/pg-{pageId}
-import { firebaseConfig } from "./firebase-config.js?v=57";
+import { firebaseConfig } from "./firebase-config.js?v=58";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 const GC = window.GC;
