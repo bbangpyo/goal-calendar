@@ -574,6 +574,8 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 .btog { flex: none; border: 0; background: none; width: 20px; height: 26px; color: var(--ink); font-size: .8rem; transition: transform .15s; padding: 0; }
 .btog.open { transform: rotate(90deg); }
 .b-toggle { flex-wrap: wrap; }
+.b-toggle .tempty { flex-basis: 100%; margin-left: 26px; padding: 2px 0 2px 10px; color: var(--muted); font-size: .92rem; cursor: text; border-left: 1px solid var(--line); }
+.b-toggle .tempty:hover { color: var(--ink); }
 .b-toggle .tbody { flex-basis: 100%; margin-left: 26px; color: var(--ink); border-left: 1px solid var(--line); padding-left: 10px; }
 .b-quote .bt { border-left: 3px solid var(--ink); padding-left: 12px; }
 /* callout: a clearly shaded box */
@@ -3392,10 +3394,33 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     if (a.classList.contains("bt")) readBlock(a, pp.blocks[ii]);
     else if (a.classList.contains("tbody")) pp.blocks[ii].body = btext(a).replace(/\u200b/g, "");
   }
+  // a toggle used to hold one plain box of text, where headings, '/', and toggles inside could not be made.
+  // Its inside is now ordinary blocks one step in, like Notion: turn an old box into those blocks, one per
+  // line. The new ids come from the toggle's own, so two devices doing this at once make the same blocks.
+  function unboxToggles(p) {
+    let changed = false;
+    for (let i = p.blocks.length - 1; i >= 0; i--) {
+      const b = p.blocks[i];
+      if (b.type !== "toggle" || b.body == null) continue;
+      const lines = String(b.body).replace(/\u200b/g, "").split("\n");
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      const kids = lines.map((text, k) => ({ id: b.id + "x" + k, type: "text", text, indent: indentOf(b) + 1 }));
+      p.blocks.splice(i + 1, 0, ...kids);
+      delete b.body; changed = true;
+    }
+    return changed;
+  }
+  function addInToggle(id) {
+    const [p, i] = findBlock(id); if (i < 0) return;
+    p.blocks[i].open = true;
+    const nb = { id: newId(), type: "text", text: "", indent: indentOf(p.blocks[i]) + 1 };
+    p.blocks.splice(i + 1, 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon();
+  }
   function drawBlocks() {
     commitEditing();
     const p = curPage(), list = $("blocks"); if (!p || !list) return;
     if (!p.blocks.length) p.blocks.push({ id: newId(), type: "text", text: "" });
+    if (unboxToggles(p)) saveSoon();
     // numbering per depth, and blocks inside a closed toggle stay hidden
     const counters = [], out = [];
     let hideBelow = null;
@@ -3527,32 +3552,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const t = h("div", { class: "bt", contenteditable: "true", spellcheck: "false", "data-ph": PH[b.type] || "", role: "textbox", "aria-label": (BLOCKS.find((x) => x[0] === b.type) || [])[1] });
     if (b.html) t.innerHTML = clean(b.html); else t.textContent = b.text || "";
     wrap.append(t);
-    if (b.type === "toggle" && b.open && (b.body != null || !hasKids(b.id))) {
-      // the inside of a toggle is one box of text: Enter adds a line, Enter on an empty last line leaves the toggle
-      const body = h("div", { class: "tbody", contenteditable: "true", spellcheck: "false", "data-ph": "안에 들어갈 내용 (Enter로 줄 추가)", role: "textbox", "aria-label": "토글 내용" });
-      body.textContent = b.body || "";
-      body.addEventListener("input", () => { const [p, i] = findBlock(b.id); if (i < 0) return; if (body.innerText === "\n") body.textContent = ""; p.blocks[i].body = btext(body).replace(/\u200b/g, ""); saveSoon(true); });
-      body.addEventListener("paste", plainPaste);
-      body.addEventListener("keydown", (e) => {
-        if (e.isComposing) return;
-        const [p, i] = findBlock(b.id); if (i < 0) return;
-        if (e.key === "Enter") {
-          e.preventDefault();
-          const raw = body.textContent, plain = raw.replace(/\u200b/g, ""), atEnd = caretOf(body) >= raw.length;
-          if (!e.shiftKey && atEnd && (!plain || plain.endsWith("\n"))) { // leave the toggle
-            if (plain) deleteText(body, raw.lastIndexOf("\n"), raw.length);
-            p.blocks[i].body = btext(body).replace(/\u200b/g, "");
-            const nb = { id: newId(), type: "text", text: "", indent: indentOf(p.blocks[i]) };
-            p.blocks.splice(groupEnd(p.blocks, i), 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
-          }
-          lineBreak(body); return;
-        }
-        if ((e.key === "Backspace" && !body.textContent.replace(/\u200b/g, "")) || (e.key === "ArrowUp" && caretOf(body) === 0)) {
-          e.preventDefault(); const tt = wrap.querySelector(".bt"); tt && setCaret(tt, "end");
-        }
-      });
-      wrap.append(body);
-    }
+    if (b.type === "toggle" && b.open && !hasKids(b.id)) wrap.append(h("div", { class: "tempty", text: "빈 토글이에요. 눌러서 안에 쓰기",
+      onmousedown: (e) => e.preventDefault(), onclick: () => addInToggle(b.id) }));
     t.addEventListener("paste", plainPaste);
     t.addEventListener("click", (e) => {
       const a = e.target.closest("a"); if (!a) return;
@@ -3587,6 +3588,9 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       else if (ment.open) closeMention();
       saveSoon(true);
     });
+    // Safari with the Korean keyboard can report the space after "#" as still being composed and then
+    // send no further input event: check the line start again once composing ends
+    t.addEventListener("compositionend", () => setTimeout(() => { if (t.isConnected) t.dispatchEvent(new InputEvent("input")); }, 0));
     t.addEventListener("keydown", (e) => {
       if (ment.open && ment.bid === b.id) {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); ment.idx = (ment.idx + (e.key === "ArrowDown" ? 1 : -1) + ment.items.length) % Math.max(1, ment.items.length); paintMention(); return; }
@@ -3651,12 +3655,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
           p.blocks.splice(groupEnd(p.blocks, i), 0, nb); drawBlocks(); focusBlock(nb.id, 0); saveSoon(); return;
         }
         lineBreak(t); return;
-      }
-      if (e.key === "Enter" && cur.type === "toggle" && btext(t) && !hasKids(cur.id)) {
-        e.preventDefault();
-        readBlock(t, cur); cur.open = true; if (cur.body == null) cur.body = "";
-        drawBlocks(); saveSoon();
-        const bd = document.querySelector(`#blocks .blk[data-id="${cur.id}"] .tbody`); bd && setCaret(bd, "end"); return;
       }
       if (e.key === "Enter") {
         e.preventDefault();
@@ -4440,7 +4438,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 60;
+  const APP_VERSION = 61;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4479,6 +4477,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=60"></script>
+<script type="module" src="sync.js?v=61"></script>
 </body>
 </html>
