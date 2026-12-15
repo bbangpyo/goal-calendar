@@ -741,6 +741,45 @@ body.dragging-page, body.dragging-page * { cursor: grabbing !important; user-sel
 .imgset input { flex: 1; min-width: 200px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 16px; background: var(--surface); color: var(--ink); }
 .imgset .hint { flex-basis: 100%; }
 .imgfig { margin: 6px 0; position: relative; }
+/* uploaded files: video, audio, PDF and a plain file row */
+.media { flex: 1; min-width: 0; display: grid; gap: 6px; margin: 4px 0; }
+.media video { width: 100%; max-height: 70vh; border-radius: 8px; background: #000; }
+.media audio { width: 100%; }
+.media .pdfv { width: 100%; height: 70vh; max-height: 720px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); }
+.frow { display: flex; align-items: center; gap: 10px; width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 9px 12px; text-align: left; color: var(--ink); font-size: .9rem; }
+.frow:hover { background: var(--sunken); }
+.frow .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow .fsize, .mstate { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.mstate:empty { display: none; }
+.mtools { display: flex; gap: 6px; justify-content: flex-end; }
+.mtools button { border: 0; background: var(--sunken); color: var(--muted); border-radius: 6px; padding: 3px 9px; font-size: .75rem; }
+.mtools button:hover { color: var(--ink); }
+.blk.b-image, .blk.b-file, .blk.b-video, .blk.b-audio, .blk.b-pdf { outline: none; }
+.blk.b-image > :not(.bh), .blk.b-file > :not(.bh), .blk.b-video > :not(.bh), .blk.b-audio > :not(.bh), .blk.b-pdf > :not(.bh) { flex: 1; min-width: 0; }
+#filesNote { white-space: pre-line; }
+.dropmark { position: fixed; inset: 12px; z-index: 90; border: 2px dashed var(--todo); border-radius: 16px; background: color-mix(in srgb, var(--todo) 8%, transparent);
+  display: grid; place-items: center; font-weight: 600; color: var(--todo); pointer-events: none; }
+/* page history */
+.verbox { width: min(980px, calc(100vw - 24px)); height: min(720px, 86vh); }
+.verbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 1fr; }
+.verlist { border-right: 1px solid var(--line); overflow: auto; padding: 8px; display: grid; align-content: start; gap: 2px; }
+.verlist button { border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 8px; color: var(--ink); font-size: .88rem; }
+.verlist button small { display: block; color: var(--muted); font-size: .74rem; }
+.verlist button.on { background: var(--sunken); font-weight: 600; }
+.verview { overflow: auto; padding: 16px 22px; display: flex; flex-direction: column; gap: 10px; }
+.verview .vbar { display: flex; align-items: center; gap: 10px; position: sticky; top: -16px; background: var(--surface); padding: 6px 0; }
+.verview .vbar .sub { flex: 1; }
+.verview .vt { font-size: 1.6rem; margin: 4px 0 6px; }
+.verview .vb { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.55; padding: 1px 0; }
+.verview .vb.h1 { font-size: 1.4rem; margin-top: 8px; } .verview .vb.h2 { font-size: 1.2rem; margin-top: 6px; } .verview .vb.h3 { font-size: 1.05rem; margin-top: 4px; }
+.verview .vb.quote { border-left: 3px solid var(--ink); padding-left: 10px; }
+.verview .vb.code { font-family: ui-monospace, Menlo, monospace; background: var(--sunken); padding: 6px 10px; border-radius: 6px; font-size: .84rem; }
+.verview .vb.callout { background: var(--sunken); padding: 6px 10px; border-radius: 6px; }
+.verview .vb.muted { color: var(--muted); }
+@media (max-width: 700px) {
+  .verbody { grid-template-columns: 1fr; grid-template-rows: 150px 1fr; }
+  .verlist { border-right: 0; border-bottom: 1px solid var(--line); }
+}
 .imgfig img { max-width: 100%; border-radius: 8px; display: block; }
 .imgcap { font-size: .82rem; color: var(--muted); padding: 4px 2px; outline: none; }
 .imgcap:empty::before { content: attr(data-ph); color: color-mix(in srgb, var(--muted) 60%, transparent); }
@@ -1247,6 +1286,14 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
           <input type="file" id="importFile" accept="application/json,.json" hidden>
         </div>
       </div>
+
+      <div class="card">
+        <h2>파일 저장 공간</h2>
+        <div class="sub" id="filesNote">파일 정보를 읽는 중…</div>
+        <div class="backup">
+          <button class="btn" id="filesClean" type="button">안 쓰는 파일 정리</button>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -1303,6 +1350,13 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     <div class="helpbody" id="helpBody"></div>
   </div>
 </div>
+<div class="sheet-bg help-bg" id="verBg" hidden>
+  <div class="helpbox verbox" role="dialog" aria-modal="true" aria-labelledby="verTitle">
+    <div class="helphead"><b id="verTitle">페이지 기록</b><button type="button" id="verClose" aria-label="닫기">✕</button></div>
+    <div class="verbody"><div class="verlist" id="verList"></div><div class="verview" id="verView"></div></div>
+  </div>
+</div>
+<div class="dropmark" id="dropMark" hidden>여기에 놓으면 파일을 올려요</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -1451,6 +1505,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       if (!S.editing) render(); // a rebuild would break Korean input in progress; finishing the edit redraws anyway
     },
     persist, toast,
+    files: null, // set below
+    filesChanged: (id) => filesChanged(id),
   };
   let toastT;
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
@@ -1959,6 +2015,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       ORDER.map((d) => h("button", { type: "button", class: "chip", "aria-pressed": selected.includes(d) ? "true" : "false", text: DOW[d], onclick: () => onToggle(d) })));
   }
   function renderSettings() {
+    if (S.tab === "settings") paintFilesCard();
     const t = today();
     const recs = S.settings.recurring.filter((g) => !g.deleted);
     $("recList").replaceChildren(...(recs.length ? recs.map((g) => {
@@ -2360,6 +2417,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         click: () => go("page", p.id), kids: kids.length > 0, plus: () => newPage(p.id),
         menu: [[p.fav ? "즐겨찾기 해제" : "즐겨찾기에 추가", () => { p.fav = !p.fav; menuFor = null; $("pageView").dataset.id = ""; save(); }], ["하위 페이지 추가", () => newPage(p.id)],
           [p.tpl ? "템플릿에서 빼기" : "템플릿으로 쓰기", () => { p.tpl = !p.tpl; menuFor = null; $("pageView").dataset.id = ""; save(); }], ["Markdown으로 내보내기", () => { menuFor = null; renderDrawer(); exportPage(p); }],
+          ["페이지 기록", () => { menuFor = null; renderDrawer(); openVersions(p.id); }],
           ["이름 바꾸기", () => { menuFor = null; renaming = p.id; renderDrawer(); }], ["삭제", () => deletePage(p.id), true]] });
       return treeOpen.has(p.id) ? [...rows, ...pageTree(p.id, depth + 1)] : rows;
     });
@@ -2441,7 +2499,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const BLOCKS = [["text", "텍스트", "T", "text 텍스트 글 본문"], ["h1", "제목 1", "H1", "h1 heading 제목1 큰"], ["h2", "제목 2", "H2", "h2 heading 제목2 중간"],
     ["h3", "제목 3", "H3", "h3 heading 제목3 작은"], ["todo", "할 일 목록", "☐", "todo 할일 체크 check 할 일"], ["bullet", "글머리 기호 목록", "•", "bullet 글머리 목록 list 불릿"],
     ["num", "번호 매기기 목록", "1.", "number numbered 번호 목록"], ["toggle", "토글 목록", "▸", "toggle 토글 접기"], ["quote", "인용", "❝", "quote 인용"],
-    ["divider", "구분선", "—", "divider 구분선 line hr 선"], ["callout", "콜아웃", "💡", "callout 콜아웃 강조 박스"], ["page", "페이지", "▤", "page 페이지 하위 subpage"], ["table", "표 (데이터베이스)", "▦", "table database db 표 데이터베이스 디비 보드 board"], ["image", "이미지", "▣", "image 이미지 사진 그림 img picture"],
+    ["divider", "구분선", "—", "divider 구분선 line hr 선"], ["callout", "콜아웃", "💡", "callout 콜아웃 강조 박스"], ["page", "페이지", "▤", "page 페이지 하위 subpage"], ["table", "표 (데이터베이스)", "▦", "table database db 표 데이터베이스 디비 보드 board"], ["image", "이미지", "▣", "image 이미지 사진 그림 img picture 업로드 upload"],
+    ["file", "파일", "📎", "file 파일 첨부 업로드 upload attach"], ["video", "동영상", "▶", "video 동영상 영상 movie mp4"], ["audio", "오디오", "♪", "audio 오디오 소리 음악 녹음 mp3"], ["pdf", "PDF", "PDF", "pdf 문서 피디에프"],
     ["code", "코드", "</>", "code 코드 프로그래밍 snippet 스니펫"], ["toc", "목차", "≡", "toc 목차 contents 차례 table of contents"]];
   const CODE_LANGS = [["plain", "일반 텍스트"], ["javascript", "JavaScript"], ["typescript", "TypeScript"], ["python", "Python"], ["java", "Java"], ["c", "C"], ["cpp", "C++"], ["csharp", "C#"],
     ["swift", "Swift"], ["kotlin", "Kotlin"], ["go", "Go"], ["rust", "Rust"], ["html", "HTML"], ["css", "CSS"], ["sql", "SQL"], ["json", "JSON"], ["bash", "Bash"], ["markdown", "Markdown"]];
@@ -2451,7 +2510,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   const findBlock = (id) => { const p = curPage(); return [p, p ? p.blocks.findIndex((b) => b.id === id) : -1]; };
   let pageSaveT = 0, savePending = false;
   function saveSoon(typing) { const cp = curPage(); if (cp) cp.mt = Date.now(); refreshToc(); histRecord(typing === true); if ($("tplBar")) setTimeout(hideTplBar, 0); savePending = true; clearTimeout(pageSaveT); pageSaveT = setTimeout(flushSave, 400); }
-  function flushSave() { if (!savePending) return; savePending = false; clearTimeout(pageSaveT); persist(); window.GCSync?.changed(); }
+  function flushSave() { if (!savePending) return; savePending = false; clearTimeout(pageSaveT); persist(); window.GCSync?.changed(); verMaybe(curPage()); }
   const btext = (el) => el.innerText.replace(/\n$/, "");
   function caretOf(el) {
     const s = getSelection(); if (!s.rangeCount) return 0;
@@ -2781,7 +2840,8 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         lines.push(""); continue;
       }
       if (b.type === "page") { const pg = S.settings.pages.find((x) => x.id === b.ref); lines.push(pad + "📄 " + (pg?.title || "제목 없음")); continue; }
-      if (b.type === "image") { if (b.url) lines.push(pad + `![${b.caption || ""}](${b.url})`); continue; }
+      if (b.type === "image") { if (b.url || b.file) lines.push(pad + `![${b.caption || b.name || ""}](${b.url || encodeURI(b.name || "image")})`); continue; }
+      if (MEDIA.has(b.type)) { if (b.file) lines.push(pad + `[📎 ${b.name || "파일"}](${encodeURI(b.name || "file")})`); continue; }
       const pre = { h1: "# ", h2: "## ", h3: "### ", bullet: "- ", num: n + ". ", todo: b.checked ? "- [x] " : "- [ ] ", quote: "> ", callout: "> 💡 ", toggle: (b.size ? { h1: "# ", h2: "## ", h3: "### " }[b.size] : "- ") }[b.type] || "";
       if (b.type === "divider") { lines.push("---"); continue; }
       if (b.type === "toc") continue;
@@ -2800,6 +2860,259 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   }
 
   // ---------- 이미지 블록 (주소로) ----------
+  // ---------- page history: how a page looked before each stretch of editing, kept 30 days ----------
+  // While you edit, the page is saved every few moments; at most every 10 minutes the version from just
+  // before is kept on this device and, when signed in, in the cloud, so any device can go back to it.
+  const VER_GAP = 10 * 60 * 1000, VER_KEEP = 30 * 24 * 3600 * 1000;
+  const verJson = (p) => JSON.stringify({ title: p.title || "", icon: p.icon || "", blocks: p.blocks || [] });
+  let verBase = null; const verLast = {};
+  function verOpen(p) { verBase = { id: p.id, json: verJson(p), t: p.mt || Date.now() }; }
+  async function verPut(pid, t, json) {
+    await files.run("ver", "readwrite", (s) => s.put({ page: pid, t, json }, pid + "~" + t)).catch(() => {});
+    window.GCSync?.verPut?.(pid, t, json);
+  }
+  function verMaybe(p) {
+    if (!p) return;
+    if (verBase?.id !== p.id) { verOpen(p); return; }
+    const now = Date.now(), cur = verJson(p);
+    if (cur === verBase.json) return;
+    if (now - (verLast[p.id] || 0) >= VER_GAP) { verLast[p.id] = now; verPut(p.id, verBase.t, verBase.json); }
+    verBase = { id: p.id, json: cur, t: now };
+  }
+  async function verList(pid) {
+    const cutoff = Date.now() - VER_KEEP;
+    const local = await files.run("ver", "readonly", (s) => s.getAll()).catch(() => []);
+    const old = local.filter((v) => v.page === pid && v.t < cutoff);
+    if (old.length) files.run("ver", "readwrite", (s) => { old.forEach((v) => s.delete(pid + "~" + v.t)); }).catch(() => {});
+    const cloud = await window.GCSync?.verList?.(pid).catch(() => []) || [];
+    const byT = new Map([...local.filter((v) => v.page === pid), ...cloud].filter((v) => v.t >= cutoff).map((v) => [v.t, v]));
+    return [...byT.values()].sort((a, b) => b.t - a.t);
+  }
+  const when = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}:${pad(d.getMinutes())}`; };
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+  let verPid = null;
+  async function openVersions(pid) {
+    const p = S.settings.pages.find((x) => x.id === pid); if (!p) return;
+    verPid = pid; $("verBg").hidden = false;
+    $("verTitle").textContent = `페이지 기록 · ${p.title || "제목 없음"}`;
+    $("verList").replaceChildren(h("div", { class: "sub", text: "불러오는 중…" })); $("verView").replaceChildren();
+    const items = [{ t: 0, json: verJson(p), now: true }, ...await verList(pid)];
+    if (verPid !== pid) return;
+    let on = 0;
+    const paintList = () => $("verList").replaceChildren(...items.map((v, k) => h("button", { type: "button", class: k === on ? "on" : "", onclick: () => { on = k; paintList(); show(v); } },
+      v.now ? "지금" : when(v.t), h("small", { text: v.now ? "현재 내용" : ago(v.t) }))),
+      items.length === 1 ? h("p", { class: "hint", text: "아직 저장된 예전 버전이 없어요. 페이지를 고치면 10분마다 그 전 모습이 여기에 남아요 (30일 동안)." }) : null);
+    const show = (v) => {
+      let d; try { d = JSON.parse(v.json); } catch (e) { d = { title: "", blocks: [] }; }
+      const restore = v.now ? null : h("button", { type: "button", class: "primary", text: "이 버전으로 되돌리기", onclick: () => {
+        const pp = S.settings.pages.find((x) => x.id === pid); if (!pp) return;
+        if (!confirm(`${when(v.t)} 버전으로 되돌릴까요?\n지금 내용은 기록에 남아서 다시 돌아올 수 있어요.`)) return;
+        verPut(pid, Date.now(), verJson(pp));
+        pp.title = d.title; pp.icon = d.icon || undefined; if (!pp.icon) delete pp.icon; pp.blocks = d.blocks?.length ? d.blocks : [{ id: newId(), type: "text", text: "" }]; pp.mt = Date.now();
+        if (S.page === pid) { verOpen(pp); histReset(pp); }
+        $("verBg").hidden = true; $("pageView").dataset.id = ""; save(); toast("예전 버전으로 되돌렸어요");
+      } });
+      const mark = { bullet: "• ", num: "· ", todo: "☐ ", toggle: "▸ " };
+      $("verView").replaceChildren(
+        h("div", { class: "vbar" }, h("div", { class: "sub", text: v.now ? "지금 페이지 모습이에요" : `${when(v.t)}의 모습 (읽기 전용)` }), restore),
+        h("div", { class: "vt", text: (d.icon ? d.icon + " " : "") + (d.title || "제목 없음") }),
+        ...(d.blocks || []).map((b) => {
+          const pre = b.type === "todo" && b.checked ? "☑ " : (mark[b.type] || "");
+          const txt = MEDIA.has(b.type) ? `📎 ${b.name || b.url || MEDIA_NAME[b.type]}` : b.type === "table" ? `▦ 표 (${(b.rows || []).length}줄)` : b.type === "page" ? `▤ ${S.settings.pages.find((x) => x.id === b.ref)?.title || "하위 페이지"}`
+            : b.type === "divider" ? "────────" : b.type === "toc" ? "≡ 목차" : (b.text || "") + (b.type === "toggle" && b.body ? "\n" + b.body : "");
+          const cls = ["h1", "h2", "h3", "quote", "code", "callout"].includes(b.type) ? b.type : b.type === "toggle" && b.size ? b.size : (MEDIA.has(b.type) || ["table", "page", "toc", "divider"].includes(b.type)) ? "muted" : "";
+          return h("div", { class: "vb " + cls, style: `margin-left:${(b.indent || 0) * 22}px`, text: pre + txt });
+        }));
+    };
+    paintList(); show(items[items.length > 1 ? 1 : 0]); on = items.length > 1 ? 1 : 0; paintList();
+  }
+  $("verClose").addEventListener("click", () => { $("verBg").hidden = true; verPid = null; });
+  $("verBg").addEventListener("click", (e) => { if (e.target === $("verBg")) { $("verBg").hidden = true; verPid = null; } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("verBg").hidden) { $("verBg").hidden = true; verPid = null; } });
+
+  // ---------- files: kept on this device (IndexedDB); when signed in, also in the cloud in pieces ----------
+  const FILE_MAX = 50 * 1024 * 1024;
+  const MEDIA = new Set(["image", "file", "video", "audio", "pdf"]);
+  const ACCEPT = { image: "image/*", video: "video/*", audio: "audio/*", pdf: "application/pdf,.pdf", file: "" };
+  const MEDIA_NAME = { image: "이미지", file: "파일", video: "동영상", audio: "오디오", pdf: "PDF" };
+  const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + " MB";
+  const files = GC.files = (() => {
+    let dbp;
+    const open = () => dbp ||= new Promise((res, rej) => {
+      const r = indexedDB.open("gc-files", 1);
+      r.onupgradeneeded = () => { const d = r.result; for (const n of ["blob", "meta", "ver"]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
+      r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); };
+    });
+    const run = async (store, mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction(store, mode), req = fn(t.objectStore(store)); t.oncomplete = () => res(req?.result); t.onerror = t.onabort = () => rej(t.error); }); };
+    const urls = new Map(), waiting = new Map();
+    const api = {
+      run, status: new Map(), // id -> percent while uploading
+      async add(file) {
+        const m = { id: newId(), name: file.name || "파일", size: file.size, type: file.type || "", created: Date.now(), up: false };
+        await run("blob", "readwrite", (s) => s.put(file, m.id)); await run("meta", "readwrite", (s) => s.put(m, m.id));
+        window.GCSync?.pushFiles?.(); return m;
+      },
+      meta: (id) => run("meta", "readonly", (s) => s.get(id)),
+      allMeta: () => run("meta", "readonly", (s) => s.getAll()),
+      localBlob: (id) => run("blob", "readonly", (s) => s.get(id)),
+      async markUp(id) { const m = await api.meta(id); if (m) { m.up = true; await run("meta", "readwrite", (s) => s.put(m, id)); } },
+      async keep(m, blob) { await run("blob", "readwrite", (s) => s.put(blob, m.id)); await run("meta", "readwrite", (s) => s.put({ ...m, up: true }, m.id)); },
+      async remove(id) {
+        await run("blob", "readwrite", (s) => s.delete(id)); await run("meta", "readwrite", (s) => s.delete(id));
+        const u = urls.get(id); if (u) { URL.revokeObjectURL(u); urls.delete(id); }
+      },
+      // the file itself: from this device, or fetched once from the cloud and kept
+      async blob(id) {
+        const b = await api.localBlob(id).catch(() => null); if (b) return b;
+        if (!waiting.has(id)) waiting.set(id, (async () => {
+          const got = await window.GCSync?.pullFile?.(id).catch(() => null);
+          if (got) await api.keep(got.meta, got.blob).catch(() => {});
+          return got?.blob || null;
+        })().finally(() => waiting.delete(id)));
+        return waiting.get(id);
+      },
+      async url(id) { if (urls.has(id)) return urls.get(id); const b = await api.blob(id); if (!b) return null; const u = URL.createObjectURL(b); urls.set(id, u); return u; },
+    };
+    return api;
+  })();
+  function pickFiles(accept, multiple) {
+    return new Promise((res) => {
+      const inp = h("input", { type: "file", accept: accept || null, multiple: multiple || null, hidden: true });
+      inp.addEventListener("change", () => { res([...inp.files]); inp.remove(); });
+      document.body.append(inp); inp.click();
+    });
+  }
+  const kindOf = (mime) => /^image\//.test(mime) && mime !== "image/svg+xml" ? "image" : /^video\//.test(mime) ? "video" : /^audio\//.test(mime) ? "audio" : mime === "application/pdf" ? "pdf" : "file";
+  async function attach(bid, file) {
+    if (file.size > FILE_MAX) { toast(`50MB보다 큰 파일은 올릴 수 없어요 (${fmtSize(file.size)})`); return; }
+    try { const m = await files.add(file); dbUpdate(bid, (blk) => { blk.file = m.id; blk.name = m.name; blk.size = m.size; blk.mime = m.type; delete blk.url; }, true); }
+    catch (e) { toast("이 기기에 파일을 저장하지 못했어요"); }
+  }
+  // dropped or pasted files become blocks after `afterId` (or at the end)
+  async function insertFiles(afterId, list) {
+    const p = curPage(); if (!p || !list.length) return;
+    const made = [];
+    for (const f of list) {
+      if (f.size > FILE_MAX) { toast(`50MB보다 큰 파일은 올릴 수 없어요: ${f.name}`); continue; }
+      try { const m = await files.add(f); made.push({ id: newId(), type: kindOf(m.type), file: m.id, name: m.name, size: m.size, mime: m.type }); }
+      catch (e) { toast("이 기기에 파일을 저장하지 못했어요"); }
+    }
+    const pp = curPage(); if (!made.length || !pp || pp.id !== p.id) return;
+    let at = pp.blocks.findIndex((b) => b.id === afterId);
+    const ref = pp.blocks[at];
+    if (ref) made.forEach((b) => { if (ref.indent) b.indent = ref.indent; });
+    if (ref && ref.type === "text" && !ref.text) pp.blocks.splice(at, 1, ...made);
+    else pp.blocks.splice(at < 0 ? pp.blocks.length : at + 1, 0, ...made);
+    if (MEDIA.has(pp.blocks[pp.blocks.length - 1].type)) pp.blocks.push({ id: newId(), type: "text", text: "" });
+    drawBlocks(); saveSoon();
+    toast(made.length > 1 ? `파일 ${made.length}개를 넣었어요` : "파일을 넣었어요");
+  }
+  // where a file stands: uploading, only on this device, or nowhere to be found yet
+  async function fileState(id) {
+    const pct = files.status.get(id); if (pct != null) return `올리는 중 ${pct}%`;
+    const m = await files.meta(id).catch(() => null);
+    if (m && !m.up) return window.GCSync?.signedIn?.() ? "올릴 차례를 기다리는 중" : "이 기기에만 있어요 (로그인하면 올라가요)";
+    return "";
+  }
+  function filesChanged(id) {
+    document.querySelectorAll(id ? `[data-fstate="${id}"]` : "[data-fstate]").forEach(async (el) => { el.textContent = await fileState(el.dataset.fstate); });
+    if (S.tab === "settings") paintFilesCard();
+  }
+  const SAFE_OPEN = /^(image\/(png|jpe?g|gif|webp|heic|avif)|application\/pdf|video\/|audio\/|text\/plain)/;
+  function mediaEl(b) {
+    const name = MEDIA_NAME[b.type];
+    if (!b.file && !(b.type === "image" && safeLink(b.url))) {
+      const kids = [h("button", { type: "button", class: "primary mpick", text: name + " 올리기",
+        onclick: async () => { const [f] = await pickFiles(ACCEPT[b.type]); if (f) attach(b.id, f); } })];
+      if (b.type === "image") {
+        const inp = h("input", { placeholder: "또는 이미지 주소 붙여넣기 (https://…)", "aria-label": "이미지 주소", autocomplete: "off", spellcheck: "false" });
+        const go2 = () => { const u = safeLink(inp.value); if (!u) { toast("이미지 주소를 넣어 주세요"); return; } dbUpdate(b.id, (blk) => { blk.url = u; }, true); };
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); go2(); } });
+        kids.push(inp, h("button", { type: "button", class: "btn", text: "넣기", onclick: go2 }));
+      }
+      kids.push(h("p", { class: "hint", text: `${FILE_MAX / 1048576}MB까지 올릴 수 있어요. 파일을 페이지에 끌어다 놓거나 붙여넣어도 돼요.` }));
+      return h("div", { class: "imgset" }, ...kids);
+    }
+    if (b.type === "image" && !b.file) return imageEl(b);
+    const state = h("span", { class: "mstate", "data-fstate": b.file });
+    fileState(b.file).then((t) => { if (!state.textContent) state.textContent = t; });
+    let url = null;
+    const ready = files.url(b.file).then((u) => { url = u; return u; });
+    const openIt = () => {
+      if (!url) { toast(window.GCSync?.signedIn?.() ? "파일을 받아오는 중이에요. 잠시 뒤 다시 눌러 주세요" : "이 파일은 다른 기기에 있어요. 로그인하면 받아와요"); return; }
+      if (SAFE_OPEN.test(b.mime || "")) window.open(url, "_blank", "noopener");
+      else { const a = h("a", { href: url, download: b.name || "file" }); document.body.append(a); a.click(); a.remove(); }
+    };
+    const save = () => { if (!url) { openIt(); return; } const a = h("a", { href: url, download: b.name || "file" }); document.body.append(a); a.click(); a.remove(); };
+    const tools = h("div", { class: "mtools" }, state,
+      h("button", { type: "button", text: "받기", title: "기기에 저장", onclick: save }),
+      h("button", { type: "button", text: "바꾸기", onclick: () => dbUpdate(b.id, (blk) => { delete blk.file; delete blk.name; delete blk.size; delete blk.mime; delete blk.url; }, true) }));
+    const missing = () => window.GCSync?.signedIn?.() ? "파일을 찾지 못했어요. 올린 기기에서 아직 올라가지 않았을 수 있어요." : "이 파일은 다른 기기에 있어요. 로그인하면 받아와요.";
+    if (b.type === "image") {
+      const cap = h("div", { class: "imgcap", contenteditable: "true", "data-ph": "설명 쓰기", role: "textbox", "aria-label": "이미지 설명" });
+      cap.textContent = b.caption || "";
+      cap.addEventListener("input", () => dbUpdate(b.id, (blk) => { blk.caption = btext(cap); }, false, true));
+      cap.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+      const img = h("img", { alt: b.caption || b.name || "이미지" });
+      const fig = h("figure", { class: "imgfig" }, h("div", { class: "mstate", text: "불러오는 중…" }), cap, tools);
+      ready.then((u) => { fig.firstChild.replaceWith(u ? h("a", { href: "#", onclick: (e) => { e.preventDefault(); openIt(); } }, Object.assign(img, { src: u })) : h("div", { class: "imgerr", text: missing() })); });
+      return fig;
+    }
+    const box = h("div", { class: "media" });
+    const row = h("button", { type: "button", class: "frow", onclick: openIt }, h("span", { text: b.type === "pdf" ? "📄" : b.type === "video" ? "🎬" : b.type === "audio" ? "🎵" : "📎" }),
+      h("span", { class: "fname", text: b.name || name }), h("span", { class: "fsize", text: fmtSize(b.size || 0) }));
+    if (b.type === "file") { box.append(row, tools); return box; }
+    const slot = h("div", { class: "mstate", text: "불러오는 중…" });
+    box.append(slot, b.type === "pdf" ? row : null, tools);
+    ready.then((u) => {
+      if (!u) { slot.replaceWith(h("div", { class: "imgerr", text: missing() })); return; }
+      slot.replaceWith(b.type === "video" ? h("video", { src: u, controls: true, playsinline: true, preload: "metadata" })
+        : b.type === "audio" ? h("audio", { src: u, controls: true, preload: "metadata" })
+        : h("iframe", { class: "pdfv", src: u, title: b.name || "PDF" }));
+    });
+    return box;
+  }
+  // settings: how much room files take, and clearing out files no page uses
+  let filesPainting = false;
+  async function paintFilesCard() {
+    if (filesPainting) return; filesPainting = true;
+    try {
+      const metas = await files.allMeta().catch(() => []);
+      const local = metas.reduce((a, m) => a + (m.size || 0), 0), wait = metas.filter((m) => !m.up).length;
+      const parts = [`이 기기: 파일 ${metas.length}개 · ${fmtSize(local)}`];
+      if (wait) parts.push(`아직 올리지 못한 파일 ${wait}개`);
+      const cloud = window.GCSync?.signedIn?.() ? await window.GCSync.cloudFiles().catch(() => null) : null;
+      if (cloud) parts.push(`클라우드: ${cloud.length}개 · ${fmtSize(cloud.reduce((a, m) => a + (m.size || 0), 0))} / 무료 1 GB (기록과 함께 씀)`);
+      const err = window.GCSync?.fileError?.(); if (err) parts.push(err);
+      if (!window.GCSync?.signedIn?.()) parts.push("로그인하면 파일이 다른 기기에도 올라가요.");
+      $("filesNote").textContent = parts.join("\n");
+    } finally { filesPainting = false; }
+  }
+  const usedFiles = () => new Set(S.settings.pages.flatMap((p) => [p.cover, ...(p.blocks || []).map((b) => b.file)]).filter(Boolean));
+  $("filesClean").addEventListener("click", async () => {
+    const used = usedFiles(), metas = await files.allMeta().catch(() => []);
+    const cloud = window.GCSync?.signedIn?.() ? await window.GCSync.cloudFiles().catch(() => []) : [];
+    const all = new Map([...cloud, ...metas].map((m) => [m.id, m]));
+    const unused = [...all.values()].filter((m) => !used.has(m.id));
+    if (!unused.length) { toast("지울 파일이 없어요. 모두 페이지에서 쓰고 있어요"); return; }
+    const size = unused.reduce((a, m) => a + (m.size || 0), 0);
+    if (!confirm(`어느 페이지에서도 쓰지 않는 파일 ${unused.length}개(${fmtSize(size)})를 지울까요?\n이 기기와 클라우드에서 모두 지워지고 되돌릴 수 없어요. 휴지통에 있는 페이지의 파일은 남겨요.`)) return;
+    for (const m of unused) { await files.remove(m.id).catch(() => {}); await window.GCSync?.dropFile?.(m.id).catch(() => {}); }
+    toast(`파일 ${unused.length}개를 지웠어요`); paintFilesCard();
+  });
+  // drop files anywhere on an open page
+  let dropDepth = 0;
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  document.addEventListener("dragenter", (e) => { if (S.tab === "page" && hasFiles(e)) { dropDepth++; $("dropMark").hidden = false; } });
+  document.addEventListener("dragleave", () => { if (dropDepth && !--dropDepth) $("dropMark").hidden = true; });
+  document.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  document.addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dropDepth = 0; $("dropMark").hidden = true;
+    if (S.tab !== "page") { toast("파일은 페이지에 놓아 주세요"); return; }
+    const over = e.target.closest?.("#blocks .blk") || [...document.querySelectorAll("#blocks > .blk")].pop();
+    insertFiles(over?.dataset.id, [...e.dataTransfer.files]);
+  });
   function imageEl(b) {
     const url = safeLink(b.url);
     if (!url) {
@@ -3021,6 +3334,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     if (box.dataset.id === p.id && box.contains(document.activeElement)) return; // never interrupt typing
     box.dataset.id = p.id;
     if (hist.pid !== p.id) histReset(p);
+    if (verBase?.id !== p.id) verOpen(p);
     const crumbs = []; const seen = new Set();
     for (let q = p; q && q.parent && !seen.has(q.parent);) { seen.add(q.parent); q = S.settings.pages.find((x) => x.id === q.parent); if (q) crumbs.unshift(q); }
     const title = h("input", { class: "ptitle", id: "pTitle", placeholder: "제목 없음", autocomplete: "off", "aria-label": "페이지 제목" });
@@ -3037,6 +3351,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
             onclick: () => { const pp = curPage(); pp.fav = !pp.fav; $("pageView").dataset.id = ""; save(); } }),
           h("button", { type: "button", class: p.tpl ? "on" : "", text: p.tpl ? "▣ 템플릿으로 쓰는 중" : "▣ 템플릿으로 쓰기",
             onclick: () => { const pp = curPage(); pp.tpl = !pp.tpl; $("pageView").dataset.id = ""; save(); toast(pp.tpl ? "새 페이지에서 이 페이지를 템플릿으로 고를 수 있어요" : "템플릿에서 뺐어요"); } }),
+          h("button", { type: "button", text: "🕘 기록", title: "페이지 기록 (예전 버전 보기·되돌리기)", onclick: () => openVersions(curPage().id) }),
           h("button", { type: "button", text: "↓ 내보내기", title: "Markdown 파일로 저장", onclick: () => exportPage(curPage()) }))),
       title, h("div", { class: "blocks", id: "blocks", tabindex: "-1" }, ),
       tplBar(p),
@@ -3159,7 +3474,11 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       if (e.key === "Escape") { e.preventDefault(); selectOnly(b.id); }
     };
     if (b.type === "table") { wrap.append(dbEl(b)); return wrap; }
-    if (b.type === "image") { wrap.append(imageEl(b)); return wrap; }
+    if (MEDIA.has(b.type)) {
+      wrap.tabIndex = 0; wrap.append(mediaEl(b));
+      wrap.addEventListener("keydown", (e) => { if (e.target === wrap) solidKeys(e); });
+      return wrap;
+    }
     if (b.type === "divider") { wrap.tabIndex = 0; wrap.append(h("hr")); wrap.addEventListener("keydown", solidKeys); return wrap; }
     if (b.type === "toc") { wrap.tabIndex = 0; wrap.append(tocEl()); wrap.addEventListener("keydown", solidKeys); return wrap; }
     if (b.type === "code") {
@@ -3343,6 +3662,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
         if (indentOf(cur) > 0) { shiftIndent(p, i, -1); drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
         if (i === 0) return;
         const prev = p.blocks[i - 1];
+        if (MEDIA.has(prev.type)) { if (!cur.text) p.blocks.splice(i, 1); drawBlocks(); selectOnly(prev.id); saveSoon(); return; }
         if (["divider", "page", "table", "toc"].includes(prev.type)) { p.blocks.splice(i - 1, 1); drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return; }
         const pos = (prev.text || "").length;
         if (prev.html || cur.html) prev.html = htmlOf(prev) + htmlOf(cur);
@@ -3540,7 +3860,10 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     const nr = document.createRange(); nr.setStartAfter(tn); nr.collapse(true); sel.removeAllRanges(); sel.addRange(nr);
     t.dispatchEvent(new Event("input"));
   }
-  function plainPaste(e) { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text")); }
+  function plainPaste(e) {
+    const fl = [...(e.clipboardData?.files || [])];
+    if (fl.length) { e.preventDefault(); insertFiles(e.target.closest?.(".blk")?.dataset.id, fl); return; }
+    e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text")); }
   function clickBelow() {
     const p = curPage(); if (!p) return;
     const last = p.blocks[p.blocks.length - 1];
@@ -3583,12 +3906,14 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       persist(); window.GCSync?.changed();
       go("page", np.id); setTimeout(() => $("pTitle")?.focus(), 60); return;
     }
-    if (type === "image") {
-      const ib = { id: newId(), type: "image" };
+    if (MEDIA.has(type)) {
+      const ib = { id: newId(), type };
       if (cur.text) p.blocks.splice(i + 1, 0, ib); else p.blocks.splice(i, 1, ib);
       if (p.blocks[p.blocks.length - 1].id === ib.id) p.blocks.push({ id: newId(), type: "text", text: "" });
       drawBlocks(); saveSoon();
-      setTimeout(() => document.querySelector(`#blocks .blk[data-id="${ib.id}"] input`)?.focus(), 0); return;
+      if (type === "image") setTimeout(() => document.querySelector(`#blocks .blk[data-id="${ib.id}"] input`)?.focus(), 0);
+      else document.querySelector(`#blocks .blk[data-id="${ib.id}"] .mpick`)?.click(); // straight to choosing a file
+      return;
     }
     if (type === "table") {
       const tb = { id: newId(), type: "table", ...newTable() };
@@ -3629,7 +3954,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       h("button", { type: "button", text: "⧉ 복제", onclick: act((p, i) => { if (p.blocks[i].type !== "page") p.blocks.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(p.blocks[i])), id: newId() }); }) }),
       ...colorMenu((c) => { act((p, i) => { for (const x of many ? p.blocks.filter((y) => selIds.has(y.id)) : [p.blocks[i]]) { if (c) x.color = c; else delete x.color; } })(); }, findBlock(bid)[0]?.blocks[findBlock(bid)[1]]?.color),
       h("div", { class: "sh", text: "전환" }),
-      ...BLOCKS.filter(([ty]) => !["page", "divider", "table", "image", "toc"].includes(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { for (const b of many ? p.blocks.filter((x) => selIds.has(x.id)) : [p.blocks[i]]) { if (["page", "divider", "table", "image", "toc"].includes(b.type)) continue; b.type = ty; if (ty === "todo") b.checked = !!b.checked; if (ty === "toggle") b.open = true; if (ty === "code") { delete b.html; b.lang ||= "plain"; } } }) },
+      ...BLOCKS.filter(([ty]) => !["page", "divider", "table", "toc"].includes(ty) && !MEDIA.has(ty)).map(([ty, label, ic]) => h("button", { type: "button", onclick: act((p, i) => { for (const b of many ? p.blocks.filter((x) => selIds.has(x.id)) : [p.blocks[i]]) { if (["page", "divider", "table", "toc"].includes(b.type) || MEDIA.has(b.type)) continue; b.type = ty; if (ty === "todo") b.checked = !!b.checked; if (ty === "toggle") b.open = true; if (ty === "code") { delete b.html; b.lang ||= "plain"; } } }) },
         h("span", { class: "si", text: ic }), h("span", { text: label }))),
       h("button", { type: "button", class: "danger", text: many ? `선택한 ${selIds.size}개 삭제` : "삭제", onclick: act((p, i) => {
         if (many) { const ids = new Set(selGroupIds()); p.blocks = p.blocks.filter((b) => !ids.has(b.id)); clearSel(); } else p.blocks.splice(i, groupEnd(p.blocks, i) - i);
@@ -4091,7 +4416,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 58;
+  const APP_VERSION = 59;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4130,6 +4455,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=58"></script>
+<script type="module" src="sync.js?v=59"></script>
 </body>
 </html>

@@ -7,7 +7,9 @@
 // Nothing counts as sent until the server confirms it; changes made offline survive closing the app.
 //
 // Cloud layout: users/{uid}/data/settings, users/{uid}/data/{YYYY-MM} and users/{uid}/data/pg-{pageId}
-import { firebaseConfig } from "./firebase-config.js?v=58";
+// Files: users/{uid}/files/{id} (name, size, type, pieces) with the bytes in users/{uid}/files/{id}/c/{n}
+// Page history: users/{uid}/ver/{pageId}~{time}
+import { firebaseConfig } from "./firebase-config.js?v=59";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 const GC = window.GC;
@@ -229,6 +231,7 @@ function onServer(docs) {
     if (Date.now() - staleWarned > 60000) { staleWarned = Date.now(); GC.toast("다른 곳에 열린 옛 버전 앱이 페이지를 덮어쓰려 해서 막았어요. 다른 탭·앱을 닫아 주세요"); }
   }
   base = server;
+  if (!ready) setTimeout(pushFiles, 1500); // files saved here while signed out or offline
   ready = true;
   error = "";
   useState(apply(server, changes));
@@ -346,6 +349,84 @@ function message(e) {
   return "연동 중 문제가 생겼어요" + (c ? ` (${c})` : "") + ".";
 }
 
+// ---------- files ----------
+// Firebase Storage needs a paid plan, so files go into Firestore (free 1 GB) cut into pieces under 1 MB.
+// The pieces go up first and the files/{id} entry last, so an entry only exists once the whole file is there.
+const CHUNK = 900 * 1024;
+let pushing = false, again = false, fileError = "";
+const fileMsg = (e) => /permission-denied/.test(e?.code || e?.message || "")
+  ? "파일·페이지 기록을 클라우드에 올리려면 Firebase 규칙을 한 번 바꿔야 해요. (파일은 이 기기에는 저장돼 있어요)"
+  : message(e);
+async function pushFiles() {
+  if (!fb || !user) return;
+  if (pushing) { again = true; return; }
+  pushing = true;
+  const { F, db } = fb, uid = user.uid;
+  try {
+    do {
+      again = false;
+      for (const m of await GC.files.allMeta()) {
+        if (m.up || user?.uid !== uid) continue;
+        const blob = await GC.files.localBlob(m.id); if (!blob) continue;
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
+        for (let k = 0; k < n; k++) {
+          GC.files.status.set(m.id, Math.round((k / n) * 100)); GC.filesChanged(m.id);
+          await F.setDoc(F.doc(db, "users", uid, "files", m.id, "c", String(k)), { d: F.Bytes.fromUint8Array(bytes.subarray(k * CHUNK, (k + 1) * CHUNK)) });
+        }
+        await F.setDoc(F.doc(db, "users", uid, "files", m.id), { name: m.name, size: m.size, type: m.type, created: m.created, n });
+        await GC.files.markUp(m.id);
+        GC.files.status.delete(m.id); GC.filesChanged(m.id);
+      }
+    } while (again);
+    fileError = "";
+  } catch (e) {
+    fileError = fileMsg(e);
+  } finally {
+    pushing = false; GC.files.status.clear(); GC.filesChanged();
+  }
+}
+async function pullFile(id) {
+  if (!fb || !user) return null;
+  const { F, db } = fb, uid = user.uid;
+  const ms = await F.getDoc(F.doc(db, "users", uid, "files", id));
+  if (!ms.exists()) return null;
+  const m = ms.data(), parts = [];
+  for (let k = 0; k < m.n; k++) parts.push((await F.getDoc(F.doc(db, "users", uid, "files", id, "c", String(k)))).data().d.toUint8Array());
+  return { meta: { id, name: m.name, size: m.size, type: m.type, created: m.created }, blob: new Blob(parts, { type: m.type || "" }) };
+}
+async function cloudFiles() {
+  if (!fb || !user) return null;
+  const { F, db } = fb;
+  const s = await F.getDocs(F.collection(db, "users", user.uid, "files"));
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+async function dropFile(id) {
+  if (!fb || !user) return;
+  const { F, db } = fb, uid = user.uid, ref = F.doc(db, "users", uid, "files", id);
+  const ms = await F.getDoc(ref), n = ms.exists() ? ms.data().n || 0 : 0;
+  const b = F.writeBatch(db);
+  for (let k = 0; k < n; k++) b.delete(F.doc(db, "users", uid, "files", id, "c", String(k)));
+  b.delete(ref); await b.commit();
+}
+// ---------- page history ----------
+const VER_KEEP = 30 * 24 * 3600 * 1000;
+async function verPut(pid, t, json) {
+  if (!fb || !user || json.length > 900000) return;
+  const { F, db } = fb;
+  try { await F.setDoc(F.doc(db, "users", user.uid, "ver", pid + "~" + t), { page: pid, t, json }); }
+  catch (e) { fileError = fileMsg(e); GC.filesChanged(); }
+}
+async function verList(pid) {
+  if (!fb || !user) return [];
+  const { F, db } = fb, uid = user.uid;
+  const s = await F.getDocs(F.query(F.collection(db, "users", uid, "ver"), F.where("page", "==", pid)));
+  const out = [], old = [];
+  s.forEach((d) => { const v = d.data(); (v.t < Date.now() - VER_KEEP ? old : out).push(v); });
+  if (old.length) { const b = F.writeBatch(db); old.forEach((v) => b.delete(F.doc(db, "users", uid, "ver", pid + "~" + v.t))); b.commit().catch(() => {}); }
+  return out;
+}
+
 // ---------- screen ----------
 function paint() {
   $("syncOut").hidden = !!user;
@@ -384,8 +465,12 @@ async function start() {
 }
 
 if (firebaseConfig) {
-  window.GCSync = { changed() { clearTimeout(flushT); flushT = setTimeout(flush, 250); paint(); } };
-  const retry = () => { if (!fb || !user) return; if (!stop) listen(); flush(); };
+  window.GCSync = {
+    changed() { clearTimeout(flushT); flushT = setTimeout(flush, 250); paint(); },
+    signedIn: () => !!user, fileError: () => fileError,
+    pushFiles, pullFile, cloudFiles, dropFile, verPut, verList,
+  };
+  const retry = () => { if (!fb || !user) return; if (!stop) listen(); flush(); pushFiles(); };
   window.addEventListener("online", retry);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") retry(); });
 
