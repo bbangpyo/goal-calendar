@@ -562,17 +562,17 @@ header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
 .b-toggle.sz-h2 .bt { font-size: 1.4rem; font-weight: 400; line-height: 1.35; }
 .b-toggle.sz-h3 .bt { font-size: 1.15rem; font-weight: 400; }
 .b-toggle.sz-h1, .b-toggle.sz-h2 { margin-top: 10px; }
-/* the arrow grows with the toggle's text: always .8 of the letter size, and as wide as it needs */
-.b-toggle.sz-h1 .btog { height: 44px; width: 34px; font-size: 1.4rem; }
-.b-toggle.sz-h2 .btog { height: 38px; width: 28px; font-size: 1.12rem; }
-.b-toggle.sz-h3 .btog { height: 30px; width: 23px; font-size: .92rem; }
+/* the arrow grows with the toggle's text: always 1.2 times the letter size (the ▸ mark draws small), and as wide as it needs */
+.b-toggle.sz-h1 .btog { height: 44px; width: 40px; font-size: 2.1rem; }
+.b-toggle.sz-h2 .btog { height: 38px; width: 33px; font-size: 1.68rem; }
+.b-toggle.sz-h3 .btog { height: 30px; width: 28px; font-size: 1.38rem; }
 .bpre { flex: none; min-width: 18px; text-align: center; line-height: 1.6; padding-top: 2px; color: var(--ink); }
 .bpre.num { min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
 .bcheck { flex: none; width: 18px; height: 18px; margin-top: 6px; border: 1.5px solid var(--line-strong); border-radius: 4px; background: var(--surface); padding: 0; display: grid; place-items: center; }
 .b-todo.checked .bcheck { background: var(--todo); border-color: var(--todo); }
 .b-todo.checked .bcheck::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-1px) rotate(-45deg); }
 .b-todo.checked .bt { color: var(--muted); text-decoration: line-through; }
-.btog { flex: none; border: 0; background: none; width: 20px; height: 26px; color: var(--ink); font-size: .8rem; transition: transform .15s; padding: 0; }
+.btog { flex: none; border: 0; background: none; width: 24px; height: 26px; color: var(--ink); font-size: 1.2rem; line-height: 1; transition: transform .15s; padding: 0; }
 .btog.open { transform: rotate(90deg); }
 .b-toggle { flex-wrap: wrap; }
 .b-toggle .tempty { flex-basis: 100%; margin-left: 26px; padding: 2px 0 2px 10px; color: var(--muted); font-size: .92rem; cursor: text; border-left: 1px solid var(--line); }
@@ -4439,7 +4439,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 62;
+  const APP_VERSION = 63;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4478,6 +4478,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=62"></script>
+<script type="module" src="sync.js?v=63"></script>
 </body>
 </html>
