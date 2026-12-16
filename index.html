@@ -3891,11 +3891,15 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
     return p.blocks.filter((b) => ids.has(b.id)).map((b) => "  ".repeat(indentOf(b)) + ({ bullet: "- ", num: "1. ", todo: b.checked ? "[x] " : "[ ] ", h1: "# ", h2: "## ", h3: "### ", quote: "> ", divider: "---" }[b.type] || "") + (b.text || "")).join("\n");
   }
   function onSelKey(e) {
-    if (S.tab !== "page" || !selIds.size || e.target.closest?.(".bt, input, textarea")) return;
+    if (S.tab !== "page" || !selIds.size || e.isComposing || e.target.closest?.("input, textarea")) return;
+    // after dragging across lines the caret can still sit in the first line (Safari): its keys then belong
+    // to the selection, as long as that line is part of it
+    const inBt = e.target.closest?.(".bt"); if (inBt && !selIds.has(inBt.closest(".blk")?.dataset.id)) return;
     const p = curPage(), mod = e.metaKey || e.ctrlKey;
+    if (inBt && (e.key === "Escape" || e.key === "Backspace" || e.key === "Delete" || e.key === "Tab" || e.key === "Enter" || e.key === "ArrowUp" || e.key === "ArrowDown" || mod && ["c", "d", "a"].includes(keyOf(e)))) e.stopPropagation(); // not the line's own keys
     if (e.key === "Escape") { clearSel(); return; }
     if (e.key === "Backspace" || e.key === "Delete") {
-      e.preventDefault(); const ids = new Set(selGroupIds()), first = p.blocks.findIndex((b) => ids.has(b.id));
+      e.preventDefault(); inBt?.blur(); const ids = new Set(selGroupIds()), first = p.blocks.findIndex((b) => ids.has(b.id));
       p.blocks = p.blocks.filter((b) => !ids.has(b.id)); clearSel(); drawBlocks(); saveSoon();
       const near = p.blocks[Math.max(0, first - 1)]; near && focusBlock(near.id, "end"); return;
     }
@@ -4376,7 +4380,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   document.addEventListener("mousedown", (e) => { if (!$("colorPick").hidden && !e.target.closest("#colorPick, #fmtColor")) $("colorPick").hidden = true; });
   document.querySelectorAll("#fmtbar [data-f]").forEach((b) => { b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", () => fmt(b.dataset.f)); });
   document.addEventListener("selectionchange", () => requestAnimationFrame(paintFmtBar));
-  document.addEventListener("keydown", onSelKey);
+  document.addEventListener("keydown", onSelKey, true); // before a line's own keys
   document.addEventListener("mousedown", (e) => { if (selIds.size && !e.shiftKey && !e.target.closest("#bmenu, .bh")) clearSel(); });
   window.addEventListener("scroll", () => { if (!$("fmtbar").hidden) paintFmtBar(); }, { passive: true });
   // ⌘Z / ⌘⇧Z (Ctrl on Windows) inside a page
@@ -4481,7 +4485,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 65;
+  const APP_VERSION = 66;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4520,6 +4524,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=65"></script>
+<script type="module" src="sync.js?v=66"></script>
 </body>
 </html>
