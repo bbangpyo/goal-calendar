@@ -3661,8 +3661,10 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
       if (e.key === "Enter") {
         e.preventDefault();
         const text = btext(t), off = caretOf(t);
-        if (!text && cur.type !== "text") { // empty list item: step out
-          if (indentOf(cur) > 0 && LISTY.has(cur.type)) shiftIndent(p, i, -1); else { cur.type = "text"; delete cur.checked; }
+        if (!text && cur.type !== "text") { // empty list item: step out (but never out of the toggle it sits in)
+          let pj = i - 1; while (pj >= 0 && indentOf(p.blocks[pj]) >= indentOf(cur)) pj--;
+          const inToggle = indentOf(cur) > 0 && pj >= 0 && p.blocks[pj].type === "toggle";
+          if (indentOf(cur) > 0 && LISTY.has(cur.type) && !inToggle) shiftIndent(p, i, -1); else { cur.type = "text"; delete cur.checked; }
           drawBlocks(); focusBlock(cur.id, 0); saveSoon(); return;
         }
         // split at the caret, keeping formatting on both sides
@@ -4479,7 +4481,7 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
   load();
   // ---------- 새 버전이 올라오면 알아서 새로고침 ----------
   // an old copy left open somewhere can keep saving old content, so every open copy updates itself
-  const APP_VERSION = 64;
+  const APP_VERSION = 65;
   async function checkUpdate() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
@@ -4518,6 +4520,6 @@ table.db tfoot td.sum { font-size: .78rem; color: var(--muted); padding: 6px 10p
 })();
 </script>
 <!-- the version in the address makes every browser fetch the new sync code instead of an old cached copy -->
-<script type="module" src="sync.js?v=64"></script>
+<script type="module" src="sync.js?v=65"></script>
 </body>
 </html>
